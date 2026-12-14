@@ -52,7 +52,25 @@ flowchart TD
 | **Network Agent** | Searches for feasible routes using A* and checks pipeline availability. |
 | **Crisis Coordinator** | Prioritizes critical demand and coordinates round-robin allocation for other districts. |
 
-The current coordination policy is heuristic-based. A more decentralized negotiation mechanism is part of the future roadmap.
+### Allocation policies
+
+The allocation algorithm is swappable (`aquagrid/policies.py`). The three policies form an
+*ablation ladder*: each adds exactly one capability, so differences between neighbours can be
+attributed to that capability.
+
+| Policy | Rerouting | Priority | Fairness |
+|---|---|---|---|
+| `static` | ✗ fixed cheapest route per district | ✗ fixed city order | ✗ |
+| `greedy` | ✓ A* each dispatch | ✓ fill highest priority fully first | ✗ |
+| `coordinated` (default) | ✓ A* each dispatch | ✓ critical first | ✓ 20-unit round-robin |
+
+```bash
+python3 demo.py --scenario drought --hours 24 --policy greedy
+python3 demo.py --compare     # every scenario × policy, 24 h, one seed
+```
+
+`--compare` is a single-seed illustration, not an experiment; repeated-seed evaluation is planned.
+A decentralized negotiation mechanism is part of the future roadmap.
 
 ## 🚀 Getting started
 
@@ -187,7 +205,8 @@ The suite covers routing, allocation, conservation of water, state separation an
 - [x] Build an interactive dashboard and offline explorer
 - [x] Add initial automated tests
 - [x] Add dynamic, multi-timestep simulation
-- [ ] Compare static, greedy, and coordinated allocation baselines
+- [x] Swappable static, greedy and coordinated allocation policies
+- [ ] Repeated-seed experimental comparison of the policies
 - [ ] Improve distributed agent negotiation
 - [ ] Model uncertain sensor observations
 - [ ] Expand evaluation, testing, and deployment

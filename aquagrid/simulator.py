@@ -4,11 +4,11 @@ Both share allocate_hour() and summarize(), so there is one copy of the
 allocation logic and one output format.
 """
 import random
-from typing import Dict
+from typing import Dict, List
 
-from .agents import CrisisCoordinatorAgent, DistrictAgent, NetworkAgent, ReservoirAgent
 from .metrics import critical_satisfaction_pct, jain_index, unmet_critical_units
 from .model import Pipe, WaterNetwork, make_city
+from .policies import Allocation, get_policy
 from .scenarios import DEMAND_PATTERN, SCENARIOS
 from .state import CityState
 
@@ -26,18 +26,13 @@ def scenario_pipe(network: WaterNetwork, key: str, a: str, b: str) -> Pipe:
         raise ValueError(f'Scenario {key}: failed pipe {a}-{b} does not exist') from None
 
 
-def allocate_hour(state: CityState) -> CrisisCoordinatorAgent:
-    """Run the agents once on `state` (changing it) and return the coordinator."""
-    nodes = state.network.nodes.values()
-    districts = {n.id: DistrictAgent(n, state) for n in nodes if n.kind == 'district'}
-    reservoirs = {n.id: ReservoirAgent(n, state) for n in nodes if n.kind == 'reservoir'}
-    coordinator = CrisisCoordinatorAgent(state, NetworkAgent(state), reservoirs)
-    coordinator.coordinate(districts)
-    return coordinator
+def allocate_hour(state: CityState, policy: str) -> Allocation:
+    """Run one allocation policy on `state` (changing it)."""
+    return get_policy(policy)(state)
 
 
 def summarize(key: str, state: CityState, initial_level: Dict[str, int],
-              coordinator: CrisisCoordinatorAgent) -> dict:
+              transfers: List[dict], decision_log: List[str]) -> dict:
     """Output for one allocation step. `initial_level` = reservoir levels before it."""
     spec, network = SCENARIOS[key], state.network
     total_demand = sum(state.demand.values())
@@ -75,7 +70,7 @@ def summarize(key: str, state: CityState, initial_level: Dict[str, int],
             'unmet_critical_units': unmet_critical_units(district_data),
             # Water left in storage, not waste; hourly waste is reported as 'spilled'.
             'unused_supply': available - delivered,
-            'transfers': len(coordinator.transfers),
+            'transfers': len(transfers),
             'failed_pipes': len(state.failed),
         },
         'districts': district_data,
@@ -94,8 +89,8 @@ def summarize(key: str, state: CityState, initial_level: Dict[str, int],
              'used': state.flow.get(p, 0), 'active': p not in state.failed, 'cost': p.cost}
             for p in network.pipes
         ],
-        'transfers': coordinator.transfers,
-        'decision_log': coordinator.decision_log,
+        'transfers': transfers,
+        'decision_log': decision_log,
         'limitations': [
             'One allocation timestep only; no pressure, time-delay or fluid dynamics.',
             'Synthetic graph and water units, not real city infrastructure data.',
@@ -105,20 +100,21 @@ def summarize(key: str, state: CityState, initial_level: Dict[str, int],
     }
 
 
-def run_scenario(key: str = 'normal') -> dict:
+def run_scenario(key: str = 'normal', policy: str = 'coordinated') -> dict:
     """Single-step snapshot: every scripted failure is active, supply = Node.supply."""
     spec = get_spec(key)
+    get_policy(policy)  # fail fast on an unknown name
     network = make_city()
     state = CityState.initial(network, spec['supply_multiplier'], spec['demand_multiplier'])
     for a, b, *_ in spec['failures']:
         state.failed.add(scenario_pipe(network, key, a, b))
     initial_level = dict(state.reservoir_level)
-    return summarize(key, state, initial_level, allocate_hour(state))
+    return summarize(key, state, initial_level, *allocate_hour(state, policy))
 
 
 def run_simulation(key: str = 'normal', hours: int = 24, seed: int = 0,
                    demand_noise: float = 0.0, failure_rate: float = 0.0,
-                   repair_hours: int = 8) -> dict:
+                   repair_hours: int = 8, policy: str = 'coordinated') -> dict:
     """Hour-by-hour simulation. Same arguments always give the same result.
 
     demand_noise: each district's hourly demand varies by up to +/- this fraction.
@@ -126,6 +122,7 @@ def run_simulation(key: str = 'normal', hours: int = 24, seed: int = 0,
     lasts `repair_hours`. Both default to 0, so scenarios are fully scripted.
     """
     spec = get_spec(key)
+    get_policy(policy)  # fail fast on an unknown name
     if not 1 <= hours <= 72:
         raise ValueError('hours must be between 1 and 72')
     if not 0 <= demand_noise <= 0.5 or not 0 <= failure_rate <= 1 or repair_hours < 1:
@@ -171,7 +168,7 @@ def run_simulation(key: str = 'normal', hours: int = 24, seed: int = 0,
         state.received = {d: 0 for d in state.demand}
         initial_level = dict(state.reservoir_level)
         # 4. Allocate, 5. record.
-        record = summarize(key, state, initial_level, allocate_hour(state))
+        record = summarize(key, state, initial_level, *allocate_hour(state, policy))
         record['hour'] = hour
         # 6. Refill; water above storage spills and is wasted.
         spilled = 0
@@ -183,7 +180,7 @@ def run_simulation(key: str = 'normal', hours: int = 24, seed: int = 0,
         history.append(record)
 
     return {
-        'key': key, 'scenario': spec['label'], 'hours': hours, 'seed': seed,
+        'key': key, 'scenario': spec['label'], 'policy': policy, 'hours': hours, 'seed': seed,
         'settings': {'demand_noise': demand_noise, 'failure_rate': failure_rate,
                      'repair_hours': repair_hours},
         'history': history,

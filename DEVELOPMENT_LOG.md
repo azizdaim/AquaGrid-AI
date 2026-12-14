@@ -79,3 +79,26 @@ one. Snapshot scenario data in the HTML demo is identical (only the embedded tes
 Night hours spill up to 368 units/h. Drought: reservoirs are effectively empty by about hour 20, after which
 the city receives only its inflow (715/h, 60-78% served) while the hospital stays at 100%.
 The 99.9% at the evening peak is West's single pipe (220) meeting demand 221.
+
+## Milestone 4: Swappable allocation policies (2026-12-14)
+
+Design settled in a grilling session (8 decisions), then built test-first.
+
+- Policies are plain functions `policy(state) -> (transfers, decision_log)` in `POLICIES`.
+- `static`: fixed cheapest route per district on the intact network, city order, one dispatch.
+- `greedy`: the coordinator's own `allocate()`, filling districts fully by priority, so ordering
+  is the only difference from `coordinated`.
+- Tests assert correctness and each policy's defining behaviour, never which policy is better.
+
+**Verified:** 40 tests run, 39 pass, 1 expected failure. Default (`coordinated`) scenario data in the
+HTML demo is identical. Hand-checked city: greedy A=30/B=10, coordinated A=20/B=20.
+
+**Observed (`--compare`, 24 h, seed 0, no noise; one run, not an experiment):**
+- Greedy and coordinated have identical totals in every scenario; they differ only in *who*
+  gets water. Drought worst district: greedy 0.0%, coordinated 45.5%. The first version of the
+  table had no per-district column and could not show this, so a "worst district" column was added.
+- Static loses hospital supply when its fixed route breaks (pipe_failure 66.7% vs 87.0%; combined
+  23.8% vs 57.7%) and strands water: in drought, South still holds 1520 units at hour 23 while North
+  is empty. Predicted from arithmetic before running: R_N-J_C (650) saturates at the morning peak.
+- Static's drought worst hour (65.2%) is *better* than greedy/coordinated (60.0%): adaptive policies
+  deliver more early and drain both reservoirs, so they hit a deeper trough. No policy plans ahead.
