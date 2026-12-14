@@ -3,6 +3,7 @@ from .agents import CrisisCoordinatorAgent, DistrictAgent, NetworkAgent, Reservo
 from .metrics import critical_satisfaction_pct, jain_index, unmet_critical_units
 from .model import make_city
 from .scenarios import SCENARIOS
+from .state import CityState
 
 
 def run_scenario(key: str = 'normal') -> dict:
@@ -10,35 +11,36 @@ def run_scenario(key: str = 'normal') -> dict:
         raise ValueError(f'Unknown scenario {key}; choose from {list(SCENARIOS)}')
     spec = SCENARIOS[key]
     network = make_city()
+    state = CityState.initial(network, spec['supply_multiplier'], spec['demand_multiplier'])
     for a, b in spec['broken_pipes']:
-        assert network.break_pipe(a, b), f'Configured failed pipe not found: {a}-{b}'
-    districts = {
-        node.id: DistrictAgent(node, round(node.demand * spec['demand_multiplier']))
-        for node in network.nodes.values() if node.kind == 'district'
-    }
-    reservoirs = {
-        node.id: ReservoirAgent(node, round(node.supply * spec['supply_multiplier']))
-        for node in network.nodes.values() if node.kind == 'reservoir'
-    }
-    coordinator = CrisisCoordinatorAgent(NetworkAgent(network), reservoirs)
+        try:
+            state.failed.add(network.get_pipe(a, b))
+        except KeyError:
+            raise ValueError(f'Scenario {key}: failed pipe {a}-{b} does not exist') from None
+    initial_level = dict(state.reservoir_level)
+    nodes = network.nodes.values()
+    districts = {n.id: DistrictAgent(n, state) for n in nodes if n.kind == 'district'}
+    reservoirs = {n.id: ReservoirAgent(n, state) for n in nodes if n.kind == 'reservoir'}
+    coordinator = CrisisCoordinatorAgent(state, NetworkAgent(state), reservoirs)
     coordinator.coordinate(districts)
 
-    total_demand = sum(d.demand for d in districts.values())
-    delivered = sum(d.received for d in districts.values())
-    available = sum(round(n.supply * spec['supply_multiplier'])
-                    for n in network.nodes.values() if n.kind == 'reservoir')
-    assert sum(r.released for r in reservoirs.values()) == delivered
-    assert sum(r.available for r in reservoirs.values()) + delivered == available
-    assert all(p.used <= p.capacity for p in network.pipes)
-    assert all(d.received <= d.demand for d in districts.values())
+    total_demand = sum(state.demand.values())
+    delivered = sum(state.received.values())
+    available = sum(initial_level.values())
+    # Internal invariants: if one fails, the engine has a bug (not bad input).
+    assert available - sum(state.reservoir_level.values()) == delivered
+    assert all(state.flow.get(p, 0) <= p.capacity for p in network.pipes)
+    assert all(state.flow.get(p, 0) == 0 for p in state.failed)
+    assert all(state.received[d] <= state.demand[d] for d in state.demand)
 
     district_data = []
     for name, d in districts.items():
+        demand, got = state.demand[name], state.received[name]
         district_data.append({
             'id': name, 'label': d.district.label,
-            'demand': d.demand, 'delivered': d.received,
-            'satisfaction_pct': round(100 * d.received / d.demand, 1),
-            'unmet': d.demand - d.received,
+            'demand': demand, 'delivered': got,
+            'satisfaction_pct': round(100 * got / demand, 1),
+            'unmet': demand - got,
             'critical': d.district.critical,
             'priority': d.district.priority,
         })
@@ -60,10 +62,10 @@ def run_scenario(key: str = 'normal') -> dict:
         },
         'districts': district_data,
         'reservoirs': [
-            {'id': r.id, 'label': network.nodes[r.id].label,
-             'initial': r.available + r.released, 'remaining': r.available,
-             'released': r.released}
-            for r in reservoirs.values()
+            {'id': r, 'label': network.nodes[r].label,
+             'initial': initial_level[r], 'remaining': state.reservoir_level[r],
+             'released': initial_level[r] - state.reservoir_level[r]}
+            for r in reservoirs
         ],
         'nodes': [
             {'id': n.id, 'label': n.label, 'kind': n.kind,
@@ -71,7 +73,7 @@ def run_scenario(key: str = 'normal') -> dict:
         ],
         'pipes': [
             {'a': p.a, 'b': p.b, 'capacity': p.capacity,
-             'used': p.used, 'active': p.active, 'cost': p.cost}
+             'used': state.flow.get(p, 0), 'active': p not in state.failed, 'cost': p.cost}
             for p in network.pipes
         ],
         'transfers': coordinator.transfers,

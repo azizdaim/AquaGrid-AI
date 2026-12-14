@@ -38,3 +38,19 @@ All 5 scenario results are unchanged apart from the new metric keys.
 
 Lesson: combined scores 0.969 on fairness while the hospital is the *worst*-served district
 (43.7%). Jain ignores priority, so always report it with the critical-demand metrics.
+
+## Milestone 2: Static city vs. simulation state (2026-12-14)
+
+Design settled in a grilling session (11 decisions), then built test-first.
+
+- `model.py` keeps only the static layout; `Pipe` is frozen (hashable, used as a dict key).
+- New `state.py`: `CityState` is the environment (flow, failures, reservoir levels, demand, deliveries).
+- Agents perceive and act through `CityState`; algorithms unchanged.
+- Network input validation raises `ValueError`; engine invariants remain `assert`s.
+
+**Bug fixed:** running the policy twice on one network delivered 1100, then 650, because run 1's
+pipe flow leaked into run 2. Now both runs deliver 1100 (new regression test).
+
+**Verified:** 24 tests run, 23 pass, 1 expected failure. All 5 scenario outputs are identical to the
+pre-refactor committed outputs. Validation still runs under `python -O`. Streamlit app runs with
+0 exceptions and unchanged numbers.

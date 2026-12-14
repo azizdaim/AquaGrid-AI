@@ -138,9 +138,11 @@ These are results from a **synthetic, single-step simulation**. They do not esta
 AquaGrid-AI/
 ├── aquagrid/
 │   ├── agents.py          # Agent roles, routing, coordination
-│   ├── model.py           # Network and pipeline definitions
+│   ├── metrics.py         # Fairness and critical-demand metrics
+│   ├── model.py           # Static city: nodes, pipes, network (never changes in a run)
 │   ├── scenarios.py       # Crisis configurations
-│   └── simulator.py       # Simulation execution
+│   ├── simulator.py       # Simulation execution
+│   └── state.py           # CityState: flows, failures, reservoir levels, deliveries
 ├── tests/                 # Automated tests
 ├── outputs/               # Generated scenario data
 ├── app.py                 # Streamlit dashboard

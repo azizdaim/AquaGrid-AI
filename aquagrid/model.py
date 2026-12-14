@@ -1,4 +1,7 @@
-"""Small synthetic city. Units represent simulated water volumes per time step.
+"""Static city layout: what never changes during a run.
+
+Everything that changes (pipe flow, failures, reservoir levels, deliveries)
+lives in state.py. Units represent simulated water volumes per time step.
 
 This is intentionally NOT a hydraulic/pressure model, and all input values are
 invented for teaching and experimentation, not sourced from a real city.
@@ -21,21 +24,13 @@ class Node:
     supply: int = 0
 
 
-@dataclass
+@dataclass(frozen=True)
 class Pipe:
+    """Fixed pipe properties. Frozen, so it is hashable and can key state dicts."""
     a: str
     b: str
     capacity: int
     cost: float
-    active: bool = True
-    used: int = 0
-
-    @property
-    def remaining(self) -> int:
-        return self.capacity - self.used if self.active else 0
-
-    def connects(self, a: str, b: str) -> bool:
-        return (self.a == a and self.b == b) or (self.a == b and self.b == a)
 
 
 class WaterNetwork:
@@ -43,9 +38,15 @@ class WaterNetwork:
         self.nodes: Dict[str, Node] = {n.id: n for n in nodes}
         self.pipes = pipes
         self.neighbors: Dict[str, List[Tuple[str, Pipe]]] = {k: [] for k in self.nodes}
+        seen = set()
         for p in pipes:
-            assert p.a in self.nodes and p.b in self.nodes
-            assert p.capacity > 0 and p.cost >= 0
+            if p.a not in self.nodes or p.b not in self.nodes:
+                raise ValueError(f'Pipe {p.a}-{p.b} refers to an unknown node')
+            if p.capacity <= 0 or p.cost < 0:
+                raise ValueError(f'Pipe {p.a}-{p.b} needs capacity > 0 and cost >= 0')
+            if frozenset((p.a, p.b)) in seen:
+                raise ValueError(f'Duplicate pipe between {p.a} and {p.b}')
+            seen.add(frozenset((p.a, p.b)))
             self.neighbors[p.a].append((p.b, p))
             self.neighbors[p.b].append((p.a, p))
         # A* heuristic is admissible: minimum cost per geometric distance.
@@ -66,22 +67,6 @@ class WaterNetwork:
             if nxt == b:
                 return pipe
         raise KeyError(f"No pipe exists between {a} and {b}")
-
-    def break_pipe(self, a: str, b: str) -> bool:
-        for pipe in self.pipes:
-            if pipe.connects(a, b):
-                pipe.active = False
-                return True
-        return False
-
-    def path_capacity(self, path: List[str]) -> int:
-        return min((self.get_pipe(a, b).remaining for a, b in zip(path, path[1:])), default=0)
-
-    def move_water(self, path: List[str], volume: int) -> None:
-        if volume <= 0 or len(path) < 2 or volume > self.path_capacity(path):
-            raise ValueError('Invalid volume or insufficient pipeline capacity')
-        for a, b in zip(path, path[1:]):
-            self.get_pipe(a, b).used += volume
 
 
 def make_city() -> WaterNetwork:

@@ -2,7 +2,8 @@
 from dataclasses import dataclass
 from typing import Dict, List, Optional, Tuple
 import heapq
-from .model import WaterNetwork
+from .model import Node
+from .state import CityState
 
 
 @dataclass(frozen=True)
@@ -29,35 +30,33 @@ class RouteProposal:
 
 
 class DistrictAgent:
-    def __init__(self, district, demand):
+    """Perceives its district's demand in the state and decides what to request."""
+    def __init__(self, district: Node, state: CityState):
         self.district = district
-        self.demand = demand
-        self.received = 0
+        self.state = state
 
     def request(self) -> WaterRequest:
-        return WaterRequest(self.district.id, self.demand,
+        return WaterRequest(self.district.id, self.state.demand[self.district.id],
                             self.district.priority, self.district.critical)
 
 
 class ReservoirAgent:
-    def __init__(self, reservoir, amount):
+    """Offers its reservoir's current level; changes it only by releasing water."""
+    def __init__(self, reservoir: Node, state: CityState):
         self.id = reservoir.id
-        self.available = amount
-        self.released = 0
+        self.state = state
 
     def offer(self) -> WaterOffer:
-        return WaterOffer(self.id, self.available)
+        return WaterOffer(self.id, self.state.reservoir_level[self.id])
 
     def release(self, amount: int) -> None:
-        if amount <= 0 or amount > self.available:
-            raise ValueError('Cannot release more than current supply')
-        self.available -= amount
-        self.released += amount
+        self.state.release(self.id, amount)
 
 
 class NetworkAgent:
-    def __init__(self, network: WaterNetwork):
-        self.network = network
+    def __init__(self, state: CityState):
+        self.state = state
+        self.network = state.network
 
     def astar(self, start: str, goal: str) -> Optional[Tuple[List[str], float]]:
         """A* shortest available path with an admissible geometric heuristic.
@@ -79,7 +78,7 @@ class NetworkAgent:
                     path.append(previous[path[-1]])
                 return list(reversed(path)), cost
             for neighbor, pipe in self.network.neighbors[current]:
-                if pipe.remaining <= 0:
+                if self.state.remaining(pipe) <= 0:
                     continue
                 if neighbor != goal and self.network.nodes[neighbor].kind != 'junction':
                     continue
@@ -102,7 +101,7 @@ class NetworkAgent:
             if not found:
                 continue
             path, cost = found
-            cap = min(offer.available, self.network.path_capacity(path))
+            cap = min(offer.available, self.state.path_capacity(path))
             if cap <= 0:
                 continue
             proposed = RouteProposal(offer.reservoir, district, tuple(path), cost, cap)
@@ -111,22 +110,22 @@ class NetworkAgent:
         return best
 
     def dispatch(self, path: Tuple[str, ...], amount: int):
-        self.network.move_water(list(path), amount)
+        self.state.move_water(list(path), amount)
 
 
 class CrisisCoordinatorAgent:
     """Critical-first, then fair-share round-robin; not globally optimal."""
-    def __init__(self, network_agent: NetworkAgent,
+    def __init__(self, state: CityState, network_agent: NetworkAgent,
                  reservoirs: Dict[str, ReservoirAgent], chunk_size: int = 20):
+        self.state = state
         self.network_agent = network_agent
         self.reservoirs = reservoirs
         self.chunk_size = chunk_size
         self.transfers: List[dict] = []
         self.decision_log: List[str] = []
 
-    def allocate(self, request: WaterRequest, agents: Dict[str, DistrictAgent]) -> bool:
-        district = agents[request.district]
-        remaining = district.demand - district.received
+    def allocate(self, request: WaterRequest) -> bool:
+        remaining = self.state.demand[request.district] - self.state.received[request.district]
         if remaining <= 0:
             return False
         offers = [r.offer() for r in self.reservoirs.values()]
@@ -138,7 +137,7 @@ class CrisisCoordinatorAgent:
             return False
         self.reservoirs[proposal.reservoir].release(volume)
         self.network_agent.dispatch(proposal.path, volume)
-        district.received += volume
+        self.state.received[request.district] += volume
         self.transfers.append({
             'source': proposal.reservoir,
             'destination': request.district,
@@ -163,14 +162,14 @@ class CrisisCoordinatorAgent:
         )
         # Critical districts go first; each request receives several small transfers.
         for request in critical:
-            while districts[request.district].received < request.amount:
-                if not self.allocate(request, districts):
+            while self.state.received[request.district] < request.amount:
+                if not self.allocate(request):
                     break
         # Round-robin iterations reduce starvation under supply shortages.
         while True:
             made_progress = False
             for request in others:
-                made_progress = self.allocate(request, districts) or made_progress
+                made_progress = self.allocate(request) or made_progress
             if not made_progress:
                 break
         self.decision_log.append('No more feasible requests; allocation cycle complete.')

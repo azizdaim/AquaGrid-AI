@@ -5,20 +5,31 @@ from aquagrid.agents import (CrisisCoordinatorAgent, DistrictAgent,
                              NetworkAgent, ReservoirAgent)
 from aquagrid.metrics import critical_satisfaction_pct, unmet_critical_units
 from aquagrid.simulator import run_scenario
+from aquagrid.state import CityState
 from aquagrid.scenarios import SCENARIOS
+
+
+def run_policy(state):
+    """Run the coordinator once on `state`, changing it in place."""
+    nodes = state.network.nodes.values()
+    districts = {n.id: DistrictAgent(n, state) for n in nodes if n.kind == 'district'}
+    reservoirs = {n.id: ReservoirAgent(n, state) for n in nodes if n.kind == 'reservoir'}
+    CrisisCoordinatorAgent(state, NetworkAgent(state), reservoirs).coordinate(districts)
+    return state
 
 
 class AquaGridEngineTests(unittest.TestCase):
     def test_astar_finds_main_hospital_path(self):
         graph = make_city()
-        route, cost = NetworkAgent(graph).astar('R_N', 'D_H')
+        route, cost = NetworkAgent(CityState.initial(graph)).astar('R_N', 'D_H')
         self.assertEqual(route, ['R_N', 'J_C', 'D_H'])
         self.assertEqual(cost, 3)
 
     def test_astar_reroutes_after_pipe_failure(self):
         graph = make_city()
-        graph.break_pipe('J_C', 'D_H')
-        route, _ = NetworkAgent(graph).astar('R_S', 'D_H')
+        state = CityState.initial(graph)
+        state.failed.add(graph.get_pipe('J_C', 'D_H'))
+        route, _ = NetworkAgent(state).astar('R_S', 'D_H')
         self.assertEqual(route, ['R_S', 'J_E', 'D_H'])
 
     def test_normal_demand_is_met(self):
@@ -55,6 +66,32 @@ class AquaGridEngineTests(unittest.TestCase):
         self.assertEqual(run_scenario('combined'), run_scenario('combined'))
 
 
+class StateSeparationTests(unittest.TestCase):
+    def test_two_runs_on_one_network_are_independent(self):
+        # Before M2, run 2 inherited run 1's pipe flow and delivered only 650.
+        network = make_city()
+        first = run_policy(CityState.initial(network))
+        second = run_policy(CityState.initial(network))
+        self.assertEqual(sum(first.received.values()), 1100)
+        self.assertEqual(sum(second.received.values()), 1100)
+
+    def test_copy_does_not_share_state(self):
+        original = CityState.initial(make_city())
+        clone = original.copy()
+        run_policy(clone)
+        self.assertEqual(sum(original.received.values()), 0)
+        self.assertEqual(original.flow, {})
+
+    def test_duplicate_pipe_is_rejected(self):
+        nodes = [Node('R', 'R', 'reservoir', 0, 0), Node('J', 'J', 'junction', 1, 0)]
+        with self.assertRaises(ValueError):
+            WaterNetwork(nodes, [Pipe('R', 'J', 10, 1), Pipe('J', 'R', 20, 2)])
+
+    def test_pipe_to_unknown_node_is_rejected(self):
+        with self.assertRaises(ValueError):
+            WaterNetwork([Node('R', 'R', 'reservoir', 0, 0)], [Pipe('R', 'X', 10, 1)])
+
+
 def district(id, demand, critical=False):
     return {'id': id, 'demand': demand, 'critical': critical, 'delivered': 0}
 
@@ -67,8 +104,9 @@ class RoutingRegressionTests(unittest.TestCase):
              Node('A', 'A', 'district', 50, 0, demand=5),
              Node('B', 'B', 'district', 100, 0, demand=5)],
             [Pipe('R', 'A', 50, 1), Pipe('A', 'B', 50, 1)])
-        self.assertIsNone(NetworkAgent(net).astar('R', 'B'))
-        self.assertEqual(NetworkAgent(net).astar('R', 'A'), (['R', 'A'], 1))
+        agent = NetworkAgent(CityState.initial(net))
+        self.assertIsNone(agent.astar('R', 'B'))
+        self.assertEqual(agent.astar('R', 'A'), (['R', 'A'], 1))
 
     def test_no_route_found_in_any_scenario_passes_through_endpoints(self):
         for name in SCENARIOS:
@@ -85,10 +123,8 @@ class RoutingRegressionTests(unittest.TestCase):
         net = WaterNetwork(nodes, [Pipe('R', 'J1', 10, 1), Pipe('J1', 'H', 10, 1),
                                    Pipe('J1', 'B', 10, 1), Pipe('R', 'J2', 10, 5),
                                    Pipe('J2', 'H', 10, 5)])
-        agents = {n.id: DistrictAgent(n, n.demand) for n in nodes if n.kind == 'district'}
-        CrisisCoordinatorAgent(NetworkAgent(net),
-                               {'R': ReservoirAgent(nodes[0], 100)}).coordinate(agents)
-        self.assertEqual({k: a.received for k, a in agents.items()}, {'H': 10, 'B': 10})
+        state = run_policy(CityState.initial(net))
+        self.assertEqual(state.received, {'H': 10, 'B': 10})
 
 
 class CriticalMetricTests(unittest.TestCase):
@@ -105,7 +141,6 @@ class CriticalMetricTests(unittest.TestCase):
 
     def test_no_critical_districts_returns_none(self):
         self.assertIsNone(critical_satisfaction_pct([district('X', 50)]))
-
 
 
 if __name__ == '__main__':
