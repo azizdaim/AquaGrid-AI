@@ -1,6 +1,6 @@
 """One-timestep allocation engine with transparent outputs and conservation checks."""
 from .agents import CrisisCoordinatorAgent, DistrictAgent, NetworkAgent, ReservoirAgent
-from .metrics import critical_satisfaction_pct, jain_index
+from .metrics import critical_satisfaction_pct, jain_index, unmet_critical_units
 from .model import make_city
 from .scenarios import SCENARIOS
 
@@ -53,6 +53,7 @@ def run_scenario(key: str = 'normal') -> dict:
             'fairness_jain': round(jain_index(all_ratios), 3),
             # Key kept for app/demo/HTML compatibility; covers ALL critical districts.
             'hospital_satisfaction_pct': critical_satisfaction_pct(district_data),
+            'unmet_critical_units': unmet_critical_units(district_data),
             'unused_supply': available - delivered,
             'transfers': len(coordinator.transfers),
             'failed_pipes': len(spec['broken_pipes']),

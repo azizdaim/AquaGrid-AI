@@ -11,6 +11,7 @@
     "min_district_satisfaction_pct": 61.1,
     "fairness_jain": 0.977,
     "hospital_satisfaction_pct": 61.1,
+    "unmet_critical_units": 70,
     "unused_supply": 290,
     "transfers": 54,
     "failed_pipes": 1

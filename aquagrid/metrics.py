@@ -34,3 +34,12 @@ def critical_satisfaction_pct(districts: List[Dict]) -> Optional[float]:
     if demand == 0:
         return None
     return round(100 * sum(d['delivered'] for d in critical) / demand, 1)
+
+
+def unmet_critical_units(districts: List[Dict]) -> int:
+    """Total critical demand *not* delivered, in water units.
+
+    Returns 0 when no district is critical: with no critical demand, nothing is
+    unmet (unlike a percentage, which would be 0/0 and is therefore None).
+    """
+    return sum(max(0, d['demand'] - d['delivered']) for d in districts if d['critical'])

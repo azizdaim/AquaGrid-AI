@@ -3,7 +3,7 @@ import unittest
 from aquagrid.model import Node, Pipe, WaterNetwork, make_city
 from aquagrid.agents import (CrisisCoordinatorAgent, DistrictAgent,
                              NetworkAgent, ReservoirAgent)
-from aquagrid.metrics import critical_satisfaction_pct
+from aquagrid.metrics import critical_satisfaction_pct, unmet_critical_units
 from aquagrid.simulator import run_scenario
 from aquagrid.scenarios import SCENARIOS
 
@@ -97,8 +97,15 @@ class CriticalMetricTests(unittest.TestCase):
         hospital['delivered'], clinic['delivered'] = 300, 0
         self.assertEqual(critical_satisfaction_pct([hospital, clinic, district('X', 50)]), 75.0)
 
+    def test_unmet_critical_units_ignores_non_critical_districts(self):
+        hospital, clinic, other = district('H', 300, True), district('C', 100, True), district('X', 50)
+        hospital['delivered'], clinic['delivered'] = 200, 100
+        self.assertEqual(unmet_critical_units([hospital, clinic, other]), 100)
+        self.assertEqual(unmet_critical_units([other]), 0)
+
     def test_no_critical_districts_returns_none(self):
         self.assertIsNone(critical_satisfaction_pct([district('X', 50)]))
+
 
 
 if __name__ == '__main__':
