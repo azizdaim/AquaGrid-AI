@@ -9,6 +9,7 @@
     "unmet": 682,
     "satisfaction_pct": 55.7,
     "min_district_satisfaction_pct": 43.7,
+    "fairness_jain": 0.969,
     "hospital_satisfaction_pct": 43.7,
     "unused_supply": 0,
     "transfers": 44,

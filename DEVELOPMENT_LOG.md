@@ -26,8 +26,13 @@ only the first hospital, B5 runtime checks use `assert`.
 | New `unused_supply` metric | AI |
 | Regression tests (routing, greedy trap as `expectedFailure`, critical metric) | AI |
 | Demo export excludes expected failures from the "passing" count | AI |
-| `jain_index` and its tests | Student *(in progress)* |
+| `jain_index` + tests, `fairness_jain` metric (student asked AI to write it as a worked lesson) | AI |
+| `unmet_critical_units` exercise | Student *(in progress)* |
 
-**Verified:** 12 tests run, 11 pass, 1 expected failure (the documented greedy limitation).
+**Verified:** 19 tests run, 18 pass, 1 expected failure (the documented greedy limitation).
 The routing test failed before the fix and passes after it.
-All 5 scenario results are unchanged apart from the new `unused_supply` key.
+All 5 scenario results are unchanged apart from the new `unused_supply` and `fairness_jain` keys.
+
+**Fairness results (Jain's index on satisfaction ratios, measured):** normal 1.0, pipe_failure 0.977,
+drought 0.971, demand_spike 0.984, combined 0.969. Lesson: combined scores 0.969 while the hospital
+is the *worst*-served district (43.7%). Jain ignores priority, so always report it with critical satisfaction.

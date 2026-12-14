@@ -3,7 +3,24 @@
 Every function here is pure: it takes plain values in and returns a number,
 so the same metric can score any allocation policy we add later.
 """
-from typing import Dict, List, Optional
+from typing import Dict, List, Optional, Sequence
+
+
+def jain_index(values: Sequence[float]) -> float:
+    """Jain's fairness index: 1.0 = perfectly equal, 1/n = one gets everything.
+
+    Pass satisfaction ratios (delivered / demand), not raw units, so large and
+    small districts are compared on equal terms. Report it alongside total
+    satisfaction: a city delivering nothing to anyone is "perfectly fair".
+    """
+    if not values:
+        raise ValueError('Fairness is undefined for zero districts')
+    if any(v < 0 for v in values):
+        raise ValueError('Fairness values must be non-negative')
+    sum_of_squares = sum(v * v for v in values)
+    if sum_of_squares == 0:
+        return 1.0  # nobody served: nobody favoured
+    return sum(values) ** 2 / (len(values) * sum_of_squares)
 
 
 def critical_satisfaction_pct(districts: List[Dict]) -> Optional[float]:

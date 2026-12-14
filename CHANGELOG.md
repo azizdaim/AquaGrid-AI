@@ -5,7 +5,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 ## [Unreleased]
 
 ### Added
-- `aquagrid/metrics.py` with `critical_satisfaction_pct`.
+- `aquagrid/metrics.py` with `critical_satisfaction_pct` and `jain_index`.
+- `fairness_jain` in scenario metrics.
 - `unused_supply` in scenario metrics.
 - Regression tests for routing, the critical metric, and the known greedy-allocation limitation.
 
