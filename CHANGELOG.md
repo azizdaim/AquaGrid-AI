@@ -5,6 +5,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 ## [Unreleased]
 
 ### Added
+- Hour-by-hour simulation: `run_simulation(key, hours, seed, demand_noise, failure_rate, repair_hours)`
+  with a daily demand pattern, reservoir storage and inflow (spill when full), scripted failures
+  with repair times, and optional seeded random failures and demand noise.
+- `demo.py --hours N --seed S` prints one row per simulated hour.
 - `aquagrid/state.py`: `CityState` holds everything that changes during a run (pipe flow,
   failures, reservoir levels, demand, deliveries), with `copy()` for independent runs.
 - `aquagrid/metrics.py` with `critical_satisfaction_pct` and `jain_index`.
@@ -13,6 +17,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 - Regression tests for routing, the critical metric, and the known greedy-allocation limitation.
 
 ### Changed
+- Scenarios list `failures` as `(a, b, fails_at, repaired_at)` instead of `broken_pipes`.
+- `run_scenario` shares `allocate_hour()` and `summarize()` with the hourly simulation; its output is unchanged.
 - `Pipe` is now a frozen dataclass; `WaterNetwork` is read-only static layout.
 - Agents take a `CityState` instead of storing water amounts themselves.
 - Network input errors raise `ValueError` (previously `assert`, which `python -O` removes).

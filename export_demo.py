@@ -33,7 +33,7 @@ def main() -> None:
     meta = {
         'tests': tests,
         'generated': date.today().isoformat(),
-        'specs': {k: {'broken_pipes': v['broken_pipes'],
+        'specs': {k: {'broken_pipes': [(a, b) for a, b, *_ in v['failures']],
                       'supply_multiplier': v['supply_multiplier'],
                       'demand_multiplier': v['demand_multiplier']}
                   for k, v in SCENARIOS.items()},

@@ -89,6 +89,19 @@ python3 demo.py --scenario combined
 python3 demo.py --all
 ```
 
+Run the **hour-by-hour simulation** (1–72 hours) with a seed for reproducible randomness:
+
+```bash
+python3 demo.py --scenario pipe_failure --hours 24
+python3 demo.py --scenario drought --hours 48 --seed 7
+```
+
+Each hour: scripted/random pipe failures and repairs apply, demand follows a daily pattern
+(night low, morning and evening peaks; the hospital stays flat), the agents allocate water,
+and reservoirs refill by their hourly inflow (excess spills). Reservoir storage, inflow and
+the demand pattern are synthetic numbers chosen to be internally consistent: in normal
+operation, inflow equals average demand.
+
 ### Option C: Offline scenario explorer
 
 Open **`AquaGrid_Demo.html`** in a browser (no install or internet connection needed). It replays **precomputed** engine output step by step:
@@ -173,7 +186,7 @@ The suite covers routing, allocation, conservation of water, state separation an
 - [x] Support multiple crisis scenarios
 - [x] Build an interactive dashboard and offline explorer
 - [x] Add initial automated tests
-- [ ] Add dynamic, multi-timestep simulation
+- [x] Add dynamic, multi-timestep simulation
 - [ ] Compare static, greedy, and coordinated allocation baselines
 - [ ] Improve distributed agent negotiation
 - [ ] Model uncertain sensor observations
@@ -181,7 +194,7 @@ The suite covers routing, allocation, conservation of water, state separation an
 
 ## 🔬 Scope and limitations
 
-AquaGrid AI is an **experimental software simulation**, not a real-world utility control system. Water quantities are abstract units per allocation cycle. The current implementation does not model hydraulic pressure, sensor uncertainty, or long-term reservoir dynamics. Its allocation policy is not claimed to be globally optimal.
+AquaGrid AI is an **experimental software simulation**, not a real-world utility control system. Water quantities are abstract units per allocation cycle. The simulation steps hourly with reservoir depletion and refill, but does not model hydraulic pressure, travel time through pipes, or sensor uncertainty. Its allocation policy is not claimed to be globally optimal.
 
 This project is being developed as part of computer science study, with a focus on AI reasoning, simulation, and software engineering. The initial prototype was developed with AI assistance; subsequent contributions and evaluations should be documented transparently.
 

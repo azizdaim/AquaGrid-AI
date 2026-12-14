@@ -59,3 +59,23 @@ pre-refactor committed outputs. Validation still runs under `python -O`. Streaml
 
 Removed generated `outputs/`, the stale Milestone 1 notes and brief PDF, and an unused `style.css`.
 **Verified:** tests pass; regenerated `AquaGrid_Demo.html` is byte-identical to the committed one.
+
+## Milestone 3: Hour-by-hour simulation (2026-12-14)
+
+Design settled in a grilling session (13 decisions), then built test-first.
+
+- Reservoirs have `storage` and `inflow` (North 7700 / 640, South 5500 / 460): inflow equals
+  average demand, so normal operation balances over a day.
+- `DEMAND_PATTERN` (24 values, mean exactly 1.0); the hospital's demand is flat.
+- Scenarios carry failure timelines; `pipe_failure` breaks J_C-D_H at 06:00 and repairs it at 14:00.
+- Each hour: events, demand, reset flows, allocate, record, refill. Stocks carry over; flows reset.
+- One `random.Random(seed)` per run; random failures loop over a list, never a set.
+
+**Verified:** 33 tests run, 32 pass, 1 expected failure. A deliberately reintroduced set-order bug
+was caught only by the cross-process test (different `PYTHONHASHSEED`s), not by the same-process
+one. Snapshot scenario data in the HTML demo is identical (only the embedded test count changed).
+
+**Observed (24 h, seed 0):** pipe_failure: hospital 61.1% for hours 6-13, back to 100% at hour 14.
+Night hours spill up to 368 units/h. Drought: reservoirs are effectively empty by about hour 20, after which
+the city receives only its inflow (715/h, 60-78% served) while the hospital stays at 100%.
+The 99.9% at the evening peak is West's single pipe (220) meeting demand 221.

@@ -1,29 +1,45 @@
-"""One-timestep allocation engine with transparent outputs and conservation checks."""
+"""Allocation engine: a single-step snapshot and an hour-by-hour simulation.
+
+Both share allocate_hour() and summarize(), so there is one copy of the
+allocation logic and one output format.
+"""
+import random
+from typing import Dict
+
 from .agents import CrisisCoordinatorAgent, DistrictAgent, NetworkAgent, ReservoirAgent
 from .metrics import critical_satisfaction_pct, jain_index, unmet_critical_units
-from .model import make_city
-from .scenarios import SCENARIOS
+from .model import Pipe, WaterNetwork, make_city
+from .scenarios import DEMAND_PATTERN, SCENARIOS
 from .state import CityState
 
 
-def run_scenario(key: str = 'normal') -> dict:
+def get_spec(key: str) -> dict:
     if key not in SCENARIOS:
         raise ValueError(f'Unknown scenario {key}; choose from {list(SCENARIOS)}')
-    spec = SCENARIOS[key]
-    network = make_city()
-    state = CityState.initial(network, spec['supply_multiplier'], spec['demand_multiplier'])
-    for a, b in spec['broken_pipes']:
-        try:
-            state.failed.add(network.get_pipe(a, b))
-        except KeyError:
-            raise ValueError(f'Scenario {key}: failed pipe {a}-{b} does not exist') from None
-    initial_level = dict(state.reservoir_level)
-    nodes = network.nodes.values()
+    return SCENARIOS[key]
+
+
+def scenario_pipe(network: WaterNetwork, key: str, a: str, b: str) -> Pipe:
+    try:
+        return network.get_pipe(a, b)
+    except KeyError:
+        raise ValueError(f'Scenario {key}: failed pipe {a}-{b} does not exist') from None
+
+
+def allocate_hour(state: CityState) -> CrisisCoordinatorAgent:
+    """Run the agents once on `state` (changing it) and return the coordinator."""
+    nodes = state.network.nodes.values()
     districts = {n.id: DistrictAgent(n, state) for n in nodes if n.kind == 'district'}
     reservoirs = {n.id: ReservoirAgent(n, state) for n in nodes if n.kind == 'reservoir'}
     coordinator = CrisisCoordinatorAgent(state, NetworkAgent(state), reservoirs)
     coordinator.coordinate(districts)
+    return coordinator
 
+
+def summarize(key: str, state: CityState, initial_level: Dict[str, int],
+              coordinator: CrisisCoordinatorAgent) -> dict:
+    """Output for one allocation step. `initial_level` = reservoir levels before it."""
+    spec, network = SCENARIOS[key], state.network
     total_demand = sum(state.demand.values())
     delivered = sum(state.received.values())
     available = sum(initial_level.values())
@@ -34,15 +50,16 @@ def run_scenario(key: str = 'normal') -> dict:
     assert all(state.received[d] <= state.demand[d] for d in state.demand)
 
     district_data = []
-    for name, d in districts.items():
+    for name in state.demand:
+        node = network.nodes[name]
         demand, got = state.demand[name], state.received[name]
         district_data.append({
-            'id': name, 'label': d.district.label,
+            'id': name, 'label': node.label,
             'demand': demand, 'delivered': got,
             'satisfaction_pct': round(100 * got / demand, 1),
             'unmet': demand - got,
-            'critical': d.district.critical,
-            'priority': d.district.priority,
+            'critical': node.critical,
+            'priority': node.priority,
         })
     all_ratios = [d['delivered'] / d['demand'] for d in district_data]
     return {
@@ -56,16 +73,17 @@ def run_scenario(key: str = 'normal') -> dict:
             # Key kept for app/demo/HTML compatibility; covers ALL critical districts.
             'hospital_satisfaction_pct': critical_satisfaction_pct(district_data),
             'unmet_critical_units': unmet_critical_units(district_data),
+            # Water left in storage, not waste; hourly waste is reported as 'spilled'.
             'unused_supply': available - delivered,
             'transfers': len(coordinator.transfers),
-            'failed_pipes': len(spec['broken_pipes']),
+            'failed_pipes': len(state.failed),
         },
         'districts': district_data,
         'reservoirs': [
             {'id': r, 'label': network.nodes[r].label,
              'initial': initial_level[r], 'remaining': state.reservoir_level[r],
              'released': initial_level[r] - state.reservoir_level[r]}
-            for r in reservoirs
+            for r in initial_level
         ],
         'nodes': [
             {'id': n.id, 'label': n.label, 'kind': n.kind,
@@ -84,4 +102,89 @@ def run_scenario(key: str = 'normal') -> dict:
             'Priority-first round-robin is a heuristic, not an optimal policy.',
             'No probabilistic sensor model or rigorous baseline comparison yet.',
         ],
+    }
+
+
+def run_scenario(key: str = 'normal') -> dict:
+    """Single-step snapshot: every scripted failure is active, supply = Node.supply."""
+    spec = get_spec(key)
+    network = make_city()
+    state = CityState.initial(network, spec['supply_multiplier'], spec['demand_multiplier'])
+    for a, b, *_ in spec['failures']:
+        state.failed.add(scenario_pipe(network, key, a, b))
+    initial_level = dict(state.reservoir_level)
+    return summarize(key, state, initial_level, allocate_hour(state))
+
+
+def run_simulation(key: str = 'normal', hours: int = 24, seed: int = 0,
+                   demand_noise: float = 0.0, failure_rate: float = 0.0,
+                   repair_hours: int = 8) -> dict:
+    """Hour-by-hour simulation. Same arguments always give the same result.
+
+    demand_noise: each district's hourly demand varies by up to +/- this fraction.
+    failure_rate: chance per working pipe per hour of a random failure, which
+    lasts `repair_hours`. Both default to 0, so scenarios are fully scripted.
+    """
+    spec = get_spec(key)
+    if not 1 <= hours <= 72:
+        raise ValueError('hours must be between 1 and 72')
+    if not 0 <= demand_noise <= 0.5 or not 0 <= failure_rate <= 1 or repair_hours < 1:
+        raise ValueError('need 0 <= demand_noise <= 0.5, 0 <= failure_rate <= 1, repair_hours >= 1')
+
+    rng = random.Random(seed)  # one generator per run, never the global `random`
+    network = make_city()
+    m = spec['supply_multiplier']
+    reservoirs = [n for n in network.nodes.values() if n.kind == 'reservoir']
+    storage = {n.id: round(n.storage * m) for n in reservoirs}
+    inflow = {n.id: round(n.inflow * m) for n in reservoirs}
+    state = CityState.initial(network, demand_multiplier=spec['demand_multiplier'])
+    state.reservoir_level = dict(storage)  # start full
+    scripted = [(scenario_pipe(network, key, a, b), start, end)
+                for a, b, start, end in spec['failures']]
+    repair_at = {}  # pipe -> hour it is repaired (None = never)
+    history = []
+
+    for hour in range(hours):
+        # 1. Events: repairs that are due, scripted failures, then random failures.
+        for pipe, due in list(repair_at.items()):
+            if due is not None and hour >= due:
+                state.failed.discard(pipe)
+                del repair_at[pipe]
+        for pipe, start, end in scripted:
+            if hour == start:
+                state.failed.add(pipe)
+                repair_at[pipe] = end
+        if failure_rate:
+            for pipe in network.pipes:  # list order: a set's order changes per process
+                if pipe not in state.failed and rng.random() < failure_rate:
+                    state.failed.add(pipe)
+                    repair_at[pipe] = hour + repair_hours
+        # 2. Demand for this hour (critical districts run around the clock).
+        for n in network.nodes.values():
+            if n.kind == 'district':
+                shape = 1.0 if n.critical else DEMAND_PATTERN[hour % 24]
+                noise = rng.uniform(-demand_noise, demand_noise) if demand_noise else 0.0
+                state.demand[n.id] = round(n.demand * shape * spec['demand_multiplier']
+                                           * (1 + noise))
+        # 3. Reset this hour's flows; stocks (levels, failures) carry over.
+        state.flow = {}
+        state.received = {d: 0 for d in state.demand}
+        initial_level = dict(state.reservoir_level)
+        # 4. Allocate, 5. record.
+        record = summarize(key, state, initial_level, allocate_hour(state))
+        record['hour'] = hour
+        # 6. Refill; water above storage spills and is wasted.
+        spilled = 0
+        for r in state.reservoir_level:
+            filled = state.reservoir_level[r] + inflow[r]
+            state.reservoir_level[r] = min(filled, storage[r])
+            spilled += filled - state.reservoir_level[r]
+        record['spilled'] = spilled
+        history.append(record)
+
+    return {
+        'key': key, 'scenario': spec['label'], 'hours': hours, 'seed': seed,
+        'settings': {'demand_noise': demand_noise, 'failure_rate': failure_rate,
+                     'repair_hours': repair_hours},
+        'history': history,
     }
