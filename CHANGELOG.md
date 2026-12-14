@@ -24,5 +24,11 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 - `hospital_satisfaction_pct` now covers all critical districts (weighted by demand) and returns
   `None` when there are none, instead of reading only the first one or crashing.
 
+### Removed
+- Committed `outputs/*.json` (generated; the HTML demo embeds the same data). `export_demo.py`
+  no longer writes them; `demo.py --json PATH` still exports a scenario on demand.
+- `MILESTONE_NOTES.md` and `AquaGrid_Milestone_1_Brief.pdf` (stale Milestone 1 notes, superseded
+  by `DEVELOPMENT_LOG.md`; both remain in git history).
+
 ## [0.1.0] - Milestone 1 prototype
 - Initial single-step multi-agent simulation, Streamlit dashboard and offline HTML demo.

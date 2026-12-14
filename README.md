@@ -32,7 +32,7 @@ The system models **2 reservoirs, 6 districts, 3 junctions, and 16 pipelines**. 
 - 🗺️ **A* route search** — identifies feasible paths through a weighted pipeline network.
 - 🚨 **Crisis scenarios** — evaluates failures, shortages, and demand spikes.
 - 📊 **Interactive visualization** — inspect simulated water flows and district coverage.
-- 🧪 **Reproducible experiments** — scenario outputs and automated tests.
+- 🧪 **Reproducible experiments** — deterministic scenarios and automated tests.
 
 ## 🏗️ System architecture
 
@@ -144,7 +144,6 @@ AquaGrid-AI/
 │   ├── simulator.py       # Simulation execution
 │   └── state.py           # CityState: flows, failures, reservoir levels, deliveries
 ├── tests/                 # Automated tests
-├── outputs/               # Generated scenario data
 ├── app.py                 # Streamlit dashboard
 ├── demo.py                # Command-line interface
 ├── export_demo.py         # Offline scenario exporter (runs engine + tests)
@@ -152,6 +151,8 @@ AquaGrid-AI/
 ├── AquaGrid_Demo.html     # Offline interactive viewer
 ├── preview.png            # Network visualization
 ├── requirements.txt
+├── CHANGELOG.md           # Notable changes per version
+├── DEVELOPMENT_LOG.md     # Milestone-by-milestone progress
 └── README.md
 ```
 
@@ -163,7 +164,7 @@ Run the automated test suite:
 python3 -m unittest discover -s tests -v
 ```
 
-The initial prototype includes **7 automated tests** for core simulation behavior.
+The suite covers routing, allocation, conservation of water, state separation and metrics. One test is marked as an *expected failure*: it records a known limitation of the greedy allocator (see `CHANGELOG.md`).
 
 ## 🧭 Roadmap
 

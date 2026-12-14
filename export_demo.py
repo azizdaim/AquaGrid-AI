@@ -15,7 +15,6 @@ from pathlib import Path
 from aquagrid import SCENARIOS, run_scenario
 
 ROOT = Path(__file__).parent
-OUTPUT = ROOT / 'outputs'
 
 
 def run_tests() -> dict:
@@ -29,9 +28,6 @@ def run_tests() -> dict:
 
 def main() -> None:
     snapshots = {k: run_scenario(k) for k in SCENARIOS}
-    OUTPUT.mkdir(exist_ok=True)
-    for key, result in snapshots.items():
-        (OUTPUT / f'{key}.json').write_text(json.dumps(result, indent=2), encoding='utf-8')
 
     tests = run_tests()
     meta = {
@@ -46,7 +42,7 @@ def main() -> None:
     payload = payload.replace('</', '<\\/')  # never close the <script> tag early
     template = (ROOT / 'demo_template.html').read_text(encoding='utf-8')
     (ROOT / 'AquaGrid_Demo.html').write_text(template.replace('__DATA__', payload), encoding='utf-8')
-    print(f"Exported AquaGrid_Demo.html and {len(snapshots)} JSON scenario results "
+    print(f"Exported AquaGrid_Demo.html with {len(snapshots)} scenarios "
           f"(tests: {tests['passed']}/{tests['run']} passing)")
 
 

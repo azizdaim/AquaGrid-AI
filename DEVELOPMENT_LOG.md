@@ -54,3 +54,8 @@ pipe flow leaked into run 2. Now both runs deliver 1100 (new regression test).
 **Verified:** 24 tests run, 23 pass, 1 expected failure. All 5 scenario outputs are identical to the
 pre-refactor committed outputs. Validation still runs under `python -O`. Streamlit app runs with
 0 exceptions and unchanged numbers.
+
+## Cleanup (2026-12-14)
+
+Removed generated `outputs/`, the stale Milestone 1 notes and brief PDF, and an unused `style.css`.
+**Verified:** tests pass; regenerated `AquaGrid_Demo.html` is byte-identical to the committed one.
