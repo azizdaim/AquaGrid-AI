@@ -1,5 +1,6 @@
 """One-timestep allocation engine with transparent outputs and conservation checks."""
 from .agents import CrisisCoordinatorAgent, DistrictAgent, NetworkAgent, ReservoirAgent
+from .metrics import critical_satisfaction_pct
 from .model import make_city
 from .scenarios import SCENARIOS
 
@@ -49,7 +50,9 @@ def run_scenario(key: str = 'normal') -> dict:
             'delivered': delivered, 'unmet': total_demand - delivered,
             'satisfaction_pct': round(100 * delivered / total_demand, 1),
             'min_district_satisfaction_pct': round(100 * min(all_ratios), 1),
-            'hospital_satisfaction_pct': next(d['satisfaction_pct'] for d in district_data if d['critical']),
+            # Key kept for app/demo/HTML compatibility; covers ALL critical districts.
+            'hospital_satisfaction_pct': critical_satisfaction_pct(district_data),
+            'unused_supply': available - delivered,
             'transfers': len(coordinator.transfers),
             'failed_pipes': len(spec['broken_pipes']),
         },

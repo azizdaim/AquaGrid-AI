@@ -22,7 +22,9 @@ def run_tests() -> dict:
     suite = unittest.defaultTestLoader.discover(str(ROOT / 'tests'))
     result = unittest.TextTestRunner(stream=io.StringIO(), verbosity=0).run(suite)
     failed = len(result.failures) + len(result.errors)
-    return {'run': result.testsRun, 'failed': failed, 'passed': result.testsRun - failed}
+    # Expected failures document known limitations; they are neither passes nor failures.
+    run = result.testsRun - len(result.expectedFailures)
+    return {'run': run, 'failed': failed, 'passed': run - failed}
 
 
 def main() -> None:

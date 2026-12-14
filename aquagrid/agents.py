@@ -63,6 +63,8 @@ class NetworkAgent:
         """A* shortest available path with an admissible geometric heuristic.
 
         A pipe with zero remaining capacity, or an inactive pipe, is impassable.
+        Water may only pass *through* junctions; districts and reservoirs can be
+        route endpoints but never intermediate stops.
         """
         queue = [(self.network.heuristic(start, goal), 0.0, start)]
         best_cost = {start: 0.0}
@@ -78,6 +80,8 @@ class NetworkAgent:
                 return list(reversed(path)), cost
             for neighbor, pipe in self.network.neighbors[current]:
                 if pipe.remaining <= 0:
+                    continue
+                if neighbor != goal and self.network.nodes[neighbor].kind != 'junction':
                     continue
                 new_cost = cost + pipe.cost
                 if new_cost < best_cost.get(neighbor, float('inf')) - 1e-9:

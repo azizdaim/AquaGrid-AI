@@ -10,6 +10,7 @@
     "satisfaction_pct": 55.7,
     "min_district_satisfaction_pct": 43.7,
     "hospital_satisfaction_pct": 43.7,
+    "unused_supply": 0,
     "transfers": 44,
     "failed_pipes": 1
   },

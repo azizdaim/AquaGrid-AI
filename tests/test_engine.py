@@ -1,7 +1,9 @@
 """Run: python -m unittest discover -s tests -v"""
 import unittest
-from aquagrid.model import make_city
-from aquagrid.agents import NetworkAgent
+from aquagrid.model import Node, Pipe, WaterNetwork, make_city
+from aquagrid.agents import (CrisisCoordinatorAgent, DistrictAgent,
+                             NetworkAgent, ReservoirAgent)
+from aquagrid.metrics import critical_satisfaction_pct
 from aquagrid.simulator import run_scenario
 from aquagrid.scenarios import SCENARIOS
 
@@ -51,6 +53,52 @@ class AquaGridEngineTests(unittest.TestCase):
 
     def test_deterministic_results(self):
         self.assertEqual(run_scenario('combined'), run_scenario('combined'))
+
+
+def district(id, demand, critical=False):
+    return {'id': id, 'demand': demand, 'critical': critical, 'delivered': 0}
+
+
+class RoutingRegressionTests(unittest.TestCase):
+    def test_water_never_flows_through_a_district(self):
+        # R -- A(district) -- B(district): there is no junction, so no route to B.
+        net = WaterNetwork(
+            [Node('R', 'R', 'reservoir', 0, 0, supply=50),
+             Node('A', 'A', 'district', 50, 0, demand=5),
+             Node('B', 'B', 'district', 100, 0, demand=5)],
+            [Pipe('R', 'A', 50, 1), Pipe('A', 'B', 50, 1)])
+        self.assertIsNone(NetworkAgent(net).astar('R', 'B'))
+        self.assertEqual(NetworkAgent(net).astar('R', 'A'), (['R', 'A'], 1))
+
+    def test_no_route_found_in_any_scenario_passes_through_endpoints(self):
+        for name in SCENARIOS:
+            for t in run_scenario(name)['transfers']:
+                self.assertTrue(all(n.startswith('J_') for n in t['path'][1:-1]), t['path'])
+
+    @unittest.expectedFailure  # Known limit of greedy allocation; should pass once M7 adds LP.
+    def test_greedy_can_miss_the_optimal_allocation(self):
+        # The hospital's cheap route uses the only pipe District B can reach.
+        nodes = [Node('R', 'R', 'reservoir', 0, 50, supply=100),
+                 Node('J1', 'J1', 'junction', 50, 50), Node('J2', 'J2', 'junction', 50, 0),
+                 Node('H', 'H', 'district', 100, 50, demand=10, priority=10, critical=True),
+                 Node('B', 'B', 'district', 100, 100, demand=10, priority=1)]
+        net = WaterNetwork(nodes, [Pipe('R', 'J1', 10, 1), Pipe('J1', 'H', 10, 1),
+                                   Pipe('J1', 'B', 10, 1), Pipe('R', 'J2', 10, 5),
+                                   Pipe('J2', 'H', 10, 5)])
+        agents = {n.id: DistrictAgent(n, n.demand) for n in nodes if n.kind == 'district'}
+        CrisisCoordinatorAgent(NetworkAgent(net),
+                               {'R': ReservoirAgent(nodes[0], 100)}).coordinate(agents)
+        self.assertEqual({k: a.received for k, a in agents.items()}, {'H': 10, 'B': 10})
+
+
+class CriticalMetricTests(unittest.TestCase):
+    def test_counts_every_critical_district_weighted_by_demand(self):
+        hospital, clinic = district('H', 300, True), district('C', 100, True)
+        hospital['delivered'], clinic['delivered'] = 300, 0
+        self.assertEqual(critical_satisfaction_pct([hospital, clinic, district('X', 50)]), 75.0)
+
+    def test_no_critical_districts_returns_none(self):
+        self.assertIsNone(critical_satisfaction_pct([district('X', 50)]))
 
 
 if __name__ == '__main__':
