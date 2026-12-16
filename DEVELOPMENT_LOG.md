@@ -228,3 +228,37 @@ already committed.
 - Lifeline's worst-district cost in demand_spike is not detectable (+0.07 [-0.13, +0.30]).
 - Rationing lengthens combined's longest shortfall by 3.8 hours [+3.4, +4.2].
 - Decentralized: 162-223 messages and 0.6-2.9 failed contracts per hour.
+
+## Milestone 9: The offline viewer on the hourly simulation (2026-12-16)
+
+Design settled in a grilling session, then a visual direction chosen from sketches: a
+cyanotype works drawing (blueprint of the city beside a paper report), not the generic dark
+navy and cyan dashboard. Three commits:
+
+1. The hourly simulation is the only engine: the single-step snapshot, `Node.supply`, the
+   Streamlit app and `requirements.txt` were removed. The experiment report was rerun and
+   came out byte-identical.
+2. `experiment.py` also writes `results/main_experiment.json`, the summary the page shows.
+3. The page: `export_demo.py` runs all 50 scenario/policy/rationing combinations for 24
+   hours (seed 0, no noise) and embeds them, the experiment summary and the fonts.
+
+**Finding while rewriting snapshot tests on hourly runs:** in normal operation West is short
+at the morning and evening peaks (17 units at 07:00). Its single pipe carries 220 against a
+peak demand of 238. The test now states that cap instead of assuming every district is met.
+
+**Verified:** 80 tests run, 79 pass, 1 expected failure. New dashboard tests: embedded runs
+equal fresh engine output, no external requests, evidence equals the experiment JSON, and
+text colours meet 4.5:1 contrast. Screenshots with headless Chrome at 1440 px and at a true
+390 px (through an iframe, since headless Chrome will not open a window that narrow).
+Design detector: one warning (cream background), kept on purpose as the drawing's paper.
+
+**Design review** (a fresh reviewer against the chosen direction) asked for fixes, all made:
+network labels too small on phones (now larger; the small figures hide there, the table
+has them), the strip's "100%" label clipped, section headings not printed blue like the
+drawing, a rust "below" note with no mark beside it, hypothesis rows saying "Held" without a
+number (they now show the largest effect and its interval), and the question starting too
+far down on phones.
+
+**Size:** the page is about 1.2 MB, against an estimate of about 550 KB: the three embedded
+fonts are about 190 KB and the hourly decision logs, trimmed to 8 lines per hour, most of
+the rest.

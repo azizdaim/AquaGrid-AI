@@ -1,0 +1,333 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-16T19:29:07+00:00",
+  "title": "Design System: AquaGrid AI",
+  "extensions": {
+    "colorMeta": {
+      "print": {
+        "role": "primary",
+        "displayName": "Prussian Print",
+        "tonalRamp": [
+          "#0c1a36",
+          "#122a57",
+          "#163a78",
+          "#1f4e9c",
+          "#3d6fbf",
+          "#7096d4",
+          "#a9c0e6",
+          "#dfe8f6"
+        ]
+      },
+      "print-deep": {
+        "role": "primary",
+        "displayName": "Deep Print",
+        "tonalRamp": [
+          "#0c1a36",
+          "#122a57",
+          "#163a78",
+          "#1f4e9c",
+          "#3d6fbf",
+          "#7096d4",
+          "#a9c0e6",
+          "#dfe8f6"
+        ]
+      },
+      "print-water": {
+        "role": "primary",
+        "displayName": "Print Water",
+        "tonalRamp": [
+          "#0c1a36",
+          "#122a57",
+          "#163a78",
+          "#1f4e9c",
+          "#3d6fbf",
+          "#7096d4",
+          "#a9c0e6",
+          "#dfe8f6"
+        ]
+      },
+      "rust": {
+        "role": "secondary",
+        "displayName": "Failure Rust",
+        "tonalRamp": [
+          "#3a170a",
+          "#5e2511",
+          "#823419",
+          "#a3461f",
+          "#c2643c",
+          "#d78d6c",
+          "#e9b9a2",
+          "#f6e2d8"
+        ]
+      },
+      "on-print": {
+        "role": "neutral",
+        "displayName": "White Linework",
+        "tonalRamp": [
+          "#4a4f5c",
+          "#8a8f9a",
+          "#b8bcc5",
+          "#d6d9df",
+          "#e9ebef",
+          "#f4f5f7",
+          "#fafbfc",
+          "#ffffff"
+        ]
+      },
+      "on-print-2": {
+        "role": "neutral",
+        "displayName": "Faded Linework",
+        "tonalRamp": [
+          "#1f3360",
+          "#36528a",
+          "#5574ae",
+          "#7d97c9",
+          "#a4b9de",
+          "#c8d7f2",
+          "#dfe8f8",
+          "#f1f5fc"
+        ]
+      },
+      "paper": {
+        "role": "neutral",
+        "displayName": "Unexposed Paper",
+        "tonalRamp": [
+          "#3b382f",
+          "#5f5b4f",
+          "#8a8577",
+          "#b3ad9d",
+          "#d4cebd",
+          "#ebe6d8",
+          "#f5f2ea",
+          "#fbfaf6"
+        ]
+      },
+      "paper-2": {
+        "role": "neutral",
+        "displayName": "Paper Shade",
+        "tonalRamp": [
+          "#3b382f",
+          "#5f5b4f",
+          "#8a8577",
+          "#b3ad9d",
+          "#d4cebd",
+          "#ebe6d8",
+          "#f5f2ea",
+          "#fbfaf6"
+        ]
+      },
+      "ink": {
+        "role": "neutral",
+        "displayName": "Drafting Ink",
+        "tonalRamp": [
+          "#0d1016",
+          "#1a1f2b",
+          "#2f3442",
+          "#4a4f5c",
+          "#6c717d",
+          "#9095a0",
+          "#babec6",
+          "#e3e5e9"
+        ]
+      },
+      "ink-2": {
+        "role": "neutral",
+        "displayName": "Ink Grey",
+        "tonalRamp": [
+          "#0d1016",
+          "#1a1f2b",
+          "#2f3442",
+          "#4a4f5c",
+          "#6c717d",
+          "#9095a0",
+          "#babec6",
+          "#e3e5e9"
+        ]
+      },
+      "rule": {
+        "role": "neutral",
+        "displayName": "Hairline"
+      },
+      "rule-print": {
+        "role": "neutral",
+        "displayName": "Print Hairline"
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "Display",
+        "purpose": "The research question only, in Deep Print."
+      },
+      "headline": {
+        "displayName": "Headline",
+        "purpose": "Section names inside the blue section bands."
+      },
+      "title": {
+        "displayName": "Title",
+        "purpose": "Hypothesis titles and sub-heads."
+      },
+      "body": {
+        "displayName": "Body",
+        "purpose": "Reading text, max 68ch; lede at 19px."
+      },
+      "label": {
+        "displayName": "Label",
+        "purpose": "Uppercase tracked drafting capitals: sheet strip, title-block labels, table heads, nav, sheet numbers, verdicts."
+      },
+      "numeral": {
+        "displayName": "Numeral",
+        "purpose": "The hour clock in the title block."
+      },
+      "data": {
+        "displayName": "Data",
+        "purpose": "Hypothesis results, interval rows, drawing labels."
+      },
+      "log": {
+        "displayName": "Log",
+        "purpose": "The per-hour decision log only."
+      }
+    },
+    "shadows": [],
+    "motion": [
+      {
+        "name": "ease",
+        "value": "cubic-bezier(.16,1,.3,1)",
+        "purpose": "Tank and meter fill transforms and flow width changes, 0.3s."
+      },
+      {
+        "name": "flow",
+        "value": "stroke-dashoffset 0 to -28, linear infinite, --dur 2.6s / (0.25 + flow/capacity)",
+        "purpose": "Water dashes on pipes, only while playing and only under prefers-reduced-motion: no-preference."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "stack",
+        "value": "1099px"
+      },
+      {
+        "name": "small",
+        "value": "640px"
+      },
+      {
+        "name": "narrow",
+        "value": "520px"
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Play Button",
+      "kind": "button",
+      "refersTo": "button-play",
+      "description": "Primary action in the title block: play or pause the scripted day.",
+      "html": "<div class=\"ds-print\"><button class=\"ds-btn ds-btn-play\" aria-label=\"Play the day\"><svg viewBox=\"0 0 16 16\" width=\"16\" height=\"16\" aria-hidden=\"true\"><path d=\"M4 2l10 6-10 6z\" fill=\"currentColor\"/></svg></button></div>",
+      "css": ".ds-print{background:#1f4e9c;padding:16px;display:inline-block}.ds-btn{display:inline-grid;place-items:center;width:38px;height:38px;border:1.5px solid #fff;border-radius:0;cursor:pointer;padding:0}.ds-btn-play{background:#fff;color:#1f4e9c}.ds-btn-play:hover{background:#c8d7f2}.ds-btn:focus-visible{outline:2px solid #fff;outline-offset:3px}"
+    },
+    {
+      "name": "Step Button",
+      "kind": "button",
+      "refersTo": "button-step",
+      "description": "Previous or next hour, on the print.",
+      "html": "<div class=\"ds-print\"><button class=\"ds-btn ds-btn-step\" aria-label=\"Next hour\"><svg viewBox=\"0 0 16 16\" width=\"16\" height=\"16\" aria-hidden=\"true\"><path d=\"M13 2v12M3 2l8 6-8 6z\" fill=\"currentColor\" stroke=\"currentColor\" stroke-width=\"1.5\"/></svg></button></div>",
+      "css": ".ds-print{background:#1f4e9c;padding:16px;display:inline-block}.ds-btn{display:inline-grid;place-items:center;width:38px;height:38px;border:1.5px solid #fff;border-radius:0;cursor:pointer;padding:0}.ds-btn-step{background:transparent;color:#fff}.ds-btn-step:hover{background:#163a78}.ds-btn:focus-visible{outline:2px solid #fff;outline-offset:3px}"
+    },
+    {
+      "name": "Title Block",
+      "kind": "custom",
+      "refersTo": "title-block-cell",
+      "description": "Ruled grid of control cells on the print: label over value.",
+      "html": "<div class=\"ds-print\"><div class=\"ds-tb\"><div class=\"ds-cell\"><label class=\"ds-k\">Scenario</label><select class=\"ds-sel\"><option>Pipe failure</option></select></div><div class=\"ds-cell\"><label class=\"ds-k\">Policy</label><select class=\"ds-sel\"><option>Coordinated</option></select></div></div></div>",
+      "css": ".ds-print{background:#1f4e9c;padding:16px;color:#fff}.ds-tb{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:1.5px solid #fff;border-left:1.5px solid #fff}.ds-cell{border-right:1.5px solid #fff;border-bottom:1.5px solid #fff;padding:8px 12px 10px}.ds-k{display:block;font:600 12px/1.2 'Archivo Narrow','Arial Narrow',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#c8d7f2;margin-bottom:4px}.ds-sel{width:100%;appearance:none;background:transparent;color:#fff;border:0;border-bottom:1px solid rgba(255,255,255,.38);border-radius:0;font:600 17px/1.3 'Archivo Narrow','Arial Narrow',sans-serif;padding:2px 0}.ds-sel:focus-visible{outline:2px solid #fff;outline-offset:3px}"
+    },
+    {
+      "name": "Section Band",
+      "kind": "custom",
+      "refersTo": "section-band",
+      "description": "Blue printed opener for each report section, with its sheet number.",
+      "html": "<div class=\"ds-band\"><h2>Evidence</h2><span>Sheet 4 of 5</span></div>",
+      "css": ".ds-band{display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:10px 14px;color:#fff;background:#1f4e9c radial-gradient(rgba(255,255,255,.06) 1px,transparent 1.2px) 0 0/5px 5px}.ds-band h2{margin:0;font:700 26px/1.2 'Archivo Narrow','Arial Narrow',sans-serif;letter-spacing:.02em}.ds-band span{font:600 13px 'Archivo Narrow','Arial Narrow',sans-serif;letter-spacing:.12em;text-transform:uppercase;color:#c8d7f2;white-space:nowrap}"
+    },
+    {
+      "name": "Header Navigation",
+      "kind": "nav",
+      "description": "Wordmark and numbered section links on paper.",
+      "html": "<header class=\"ds-head\"><span class=\"ds-mark\">AquaGrid AI</span><nav class=\"ds-nav\"><a href=\"#\">Question</a><a href=\"#\">City</a><a href=\"#\">Crisis</a><a href=\"#\">Evidence</a><a href=\"#\">Limits</a></nav></header>",
+      "css": ".ds-head{background:#f5f2ea;color:#1a1f2b;display:flex;justify-content:space-between;align-items:baseline;gap:20px;flex-wrap:wrap;border-bottom:1.5px solid #1a1f2b;padding:12px 0}.ds-mark{font:700 18px 'Archivo Narrow','Arial Narrow',sans-serif;letter-spacing:.14em;text-transform:uppercase}.ds-nav{display:flex;gap:16px;flex-wrap:wrap;font:600 14px 'Archivo Narrow','Arial Narrow',sans-serif;letter-spacing:.06em;text-transform:uppercase}.ds-nav a{color:#4a4f5c;text-decoration:none}.ds-nav a:hover{color:#1f4e9c;text-decoration:underline}.ds-nav a:focus-visible{outline:2px solid #1f4e9c;outline-offset:3px}"
+    },
+    {
+      "name": "Verdict and Failure Tag",
+      "kind": "chip",
+      "description": "Drafting-caps verdict word; rust only on failure, beside a mark.",
+      "html": "<div class=\"ds-paper\"><span class=\"ds-verdict\">Held</span> <span class=\"ds-verdict ds-no\">Did not hold</span> <span class=\"ds-tag\"><svg width=\"16\" height=\"16\" viewBox=\"0 0 16 16\" aria-hidden=\"true\"><circle cx=\"8\" cy=\"8\" r=\"6\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.5\" stroke-dasharray=\"3 2\"/></svg>below half</span></div>",
+      "css": ".ds-paper{background:#f5f2ea;padding:16px;display:flex;gap:16px;align-items:center}.ds-verdict{font:700 14px 'Archivo Narrow','Arial Narrow',sans-serif;letter-spacing:.1em;text-transform:uppercase;color:#1f4e9c}.ds-no{color:#a3461f}.ds-tag{display:inline-flex;align-items:center;gap:6px;font:600 13px 'Archivo Narrow','Arial Narrow',sans-serif;letter-spacing:.06em;text-transform:uppercase;color:#a3461f}"
+    },
+    {
+      "name": "Status Panel",
+      "kind": "card",
+      "refersTo": "status-panel",
+      "description": "Framed Paper Shade panel for the live hour status; no radius, no shadow.",
+      "html": "<div class=\"ds-paper\"><div class=\"ds-status\">06:00. 1,240 of 1,600 units delivered (78%), hospital 100%. Broken: North–Mill.</div></div>",
+      "css": ".ds-paper{background:#f5f2ea;padding:16px}.ds-status{font:400 18px/1.6 'Source Serif 4',Georgia,serif;color:#1a1f2b;padding:14px 16px;border:1.5px solid #1a1f2b;background:#ebe6d8;border-radius:0}"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Cyanotype Works Drawing",
+    "overview": "**Creative North Star: \"The Cyanotype Works Drawing\"**\n\nThe page is a waterworks plan as it was once copied: a Prussian-blue print with white linework, and the report read on the unexposed paper beside it. The print holds the network drawing and the controls; the paper holds the argument. Nothing is a card or a metric tile. Containers are ruled title-block cells and ruled rows, the way a drawing sheet is divided.\n\nDensity is that of an engineering sheet: thin rules, tabular figures, small tracked drafting capitals for every label, and a serif only where something is meant to be read. State is drawn, not coloured: a broken pipe is a struck cross, a district below its minimum gets a dashed ring, held water is hatched, the hospital carries a cross. Every mark has a text label in the legend or the table.",
+    "keyCharacteristics": [
+      "Two materials only: blue print (drawing, controls, section openers) and cream paper (reading).",
+      "Square corners everywhere; 1.5px structural rules, 1px hairlines.",
+      "Drafting capitals (Archivo Narrow) for labels, headings and numbers; Source Serif 4 for reading.",
+      "Marks carry state; rust appears only on failure, always next to a mark or a verdict word.",
+      "Motion is water moving in pipes, nothing else."
+    ],
+    "rules": [
+      {
+        "name": "The Two Materials Rule",
+        "body": "A surface is either print (blue, white type) or paper (cream, ink type). No third surface colour, no gradients beyond the print's 5px exposure grain (`radial-gradient(rgba(255,255,255,.06) 1px, transparent 1.2px)`).",
+        "section": "colors"
+      },
+      {
+        "name": "The Rust Beside a Mark Rule",
+        "body": "Rust never stands alone as a signal. It colours a failure that is already shown by a mark or a word (\"Did not hold\", a dashed ring, a hatch band with its caption).",
+        "section": "colors"
+      },
+      {
+        "name": "The Tested Pairs Rule",
+        "body": "Every text pair is held at 4.5:1 or better by `tests/test_dashboard.py` (ink, ink-2, rust, blue on paper; on-print and on-print-2 on print; on-print on print-deep). A new text pair joins that test.",
+        "section": "colors"
+      },
+      {
+        "name": "The Lettering and Reading Rule",
+        "body": "Anything a draftsman would letter (labels, headings on bands, numbers, controls) is Archivo Narrow. Anything a reader reads in sentences is Source Serif 4.",
+        "section": "typography"
+      },
+      {
+        "name": "The Figures Line Up Rule",
+        "body": "Every number in a table, meter, clock or interval uses tabular figures.",
+        "section": "typography"
+      },
+      {
+        "name": "The Drawn Not Lifted Rule",
+        "body": "Separation is a rule line or a change of material, never a shadow or blur.",
+        "section": "elevation"
+      }
+    ],
+    "dos": [
+      "Do keep every surface either Prussian print with white type or cream paper with ink type.",
+      "Do show every state as a drawn mark with a text label; colour only reinforces it.",
+      "Do use rust only for failure, beside a mark or a verdict word.",
+      "Do letter labels, headings on bands and all numbers in Archivo Narrow with tabular figures; set reading text in Source Serif 4 at 17px / 1.6 within 68ch.",
+      "Do divide space with 1.5px structural rules and 1px hairlines, square corners.",
+      "Do add any new text colour pair to the contrast test at 4.5:1.",
+      "Do keep motion to water in pipes while playing, gated on reduced-motion preference."
+    ],
+    "donts": [
+      "Don't use cards, metric tiles, rounded corners or shadows.",
+      "Don't signal state with hue alone.",
+      "Don't introduce a third surface colour or decorative gradients beyond the print's exposure grain.",
+      "Don't use monospace outside the decision log.",
+      "Don't animate anything other than the flow dashes and the tank and meter fills."
+    ]
+  }
+}

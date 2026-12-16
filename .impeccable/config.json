@@ -1,0 +1,24 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "demo_template.html"
+        ],
+        "createdAt": "2026-12-16T19:23:07.761Z"
+      },
+      {
+        "rule": "cream-palette",
+        "value": "*",
+        "files": [
+          "AquaGrid_Demo.html"
+        ],
+        "createdAt": "2026-12-16T19:23:07.773Z"
+      }
+    ]
+  }
+}

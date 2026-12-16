@@ -5,6 +5,13 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 ## [Unreleased]
 
 ### Added
+- New offline viewer `AquaGrid_Demo.html`, a blueprint-style report: research question,
+  city drawing, 24-hour playback of all 50 scenario/policy/rationing runs with decision logs,
+  experiment evidence as intervals, and limits. WCAG 2.2 AA contrast, keyboard controls,
+  motion only when playing and not with reduced motion. Fonts embedded from `assets/fonts`.
+- `tests/test_dashboard.py`: embedded runs match the engine, no external requests, evidence
+  matches the experiment summary, text colours meet 4.5:1 contrast.
+- `PRODUCT.md` and `DESIGN.md`: audience and visual system of the viewer.
 - `results/main_experiment.json`: the experiment summary (verdicts, intervals, decentralization cost) for the dashboard.
 - `EXPERIMENT.md` (pre-registered plan), `aquagrid/experiment.py` and `experiment.py`: the
   main experiment, 5,000 paired runs with bootstrap intervals, written to `results/main_experiment.md`.
