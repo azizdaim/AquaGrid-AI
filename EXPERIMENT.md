@@ -62,3 +62,61 @@ Every other metric, scenario, policy pair and rationing combination, including t
 rationing x lifeline combination and the cost of decentralization, is exploratory. About 1
 in 20 exploratory intervals will exclude 0 by chance alone, so exploratory findings need a
 new pre-registered test before they are claimed.
+
+---
+
+# Sensor experiment: pre-registered plan (Milestone 10)
+
+Added and committed before any sensor code existed. Results go in
+`results/sensor_experiment.md`; every hypothesis below is reported, including any that fail.
+
+## Question
+
+Do the main experiment's findings hold when agents see demand only through faulty meters?
+
+## Sensor model
+
+Each hour, each district's meter reads its true demand x (1 + u), u uniform in
+[-`sensor_error`, +`sensor_error`], independent per district and hour, rounded to whole
+units. Readings come from a separate random generator seeded from the run's seed, so true
+demand and pipe failures are identical at every sensor setting and comparisons stay paired
+by seed. Every policy, `static` included, sees only the readings. A district's minimum is
+half of its reading. Rationing (not used here) would still forecast from the noise-free model.
+
+## Conditions
+
+- Policies: `static`, `coordinated`, `decentralized`, `lifeline`
+- Scenarios: `normal`, `pipe_failure`, `drought`, `demand_spike`, `combined`
+- Sensor error: 0 and 0.2
+- Seeds: 0-99
+- Each run: as in the main experiment, with rationing off and `sensor_error` added
+
+4 x 5 x 2 x 100 = 4,000 runs.
+
+## Metrics
+
+As in the main experiment, with one change: a district's served amount is
+min(delivered, true demand), so water sent beyond true demand never counts as served. That
+excess is recorded as `oversupplied` (wasted water). With sensor error 0 nothing can exceed
+true demand, so all metrics equal the main experiment's definitions.
+
+## Statistics
+
+As in the main experiment: paired differences by seed, mean and 95% percentile bootstrap
+interval, 10,000 resamples, bootstrap seed 12345.
+
+## Primary hypotheses
+
+| | Comparison | Prediction | Supported if the 95% interval of the paired difference... |
+|---|---|---|---|
+| S1 | `coordinated` at 0.2 - `coordinated` at 0, all 5 scenarios | Faulty meters cost water served | for served % is entirely below 0 in every scenario |
+| S2 | `decentralized` - `coordinated`, both at 0.2, all 5 scenarios | Still no meaningful difference | lies within -1 to +1 for served %, hospital % and worst hour % in every scenario |
+| S3 | `lifeline` - `coordinated`, both at 0.2, drought and combined | Still fewer below-min hours | for below-min hours is entirely below 0 in both scenarios |
+| S4 | `coordinated` - `static`, both at 0.2, pipe_failure and combined | Still better hospital coverage | for hospital % is entirely above 0 in both scenarios |
+
+## Exploratory (named in advance, not claims)
+
+- Wasted water (`oversupplied` units per day) for each policy at 0.2.
+- Which policy loses most from faulty meters: each policy's served % at 0.2 minus at 0.
+
+Everything else is exploratory too, under the same caution as the main experiment.
