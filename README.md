@@ -70,7 +70,23 @@ python3 demo.py --compare     # every scenario × policy, 24 h, one seed
 ```
 
 `--compare` is a single-seed illustration, not an experiment; repeated-seed evaluation is planned.
-A decentralized negotiation mechanism is part of the future roadmap.
+
+### Centralized vs. decentralized
+
+`decentralized` is not a fourth rung: it has the same capabilities as `coordinated`
+(rerouting, critical first, 20-unit turns). What changes is who decides and what they know.
+
+| Policy | Who decides | What each decider knows |
+|---|---|---|
+| `coordinated` | One coordinator | Everything |
+| `decentralized` | Each district and reservoir | Its own data and its messages |
+
+`decentralized` uses the Contract Net Protocol in rounds. Districts announce their need (critical
+districts announce all of it, the rest at most 20 units). Each reservoir bids from its own level,
+promising no more than it holds. Districts award the cheapest bids, and awards run in city order.
+A reservoir bids as if it were alone in the pipes, so two awards can count on the same free
+capacity. The second contract then fails, is logged as `contract failed: pipe full`, and the
+district re-announces next round. Rounds end when one delivers nothing.
 
 ## 🚀 Getting started
 
@@ -170,6 +186,7 @@ AquaGrid-AI/
 ├── aquagrid/
 │   ├── agents.py          # Agent roles, routing, coordination
 │   ├── metrics.py         # Fairness and critical-demand metrics
+│   ├── policies.py        # Allocation policies: static, greedy, coordinated, decentralized
 │   ├── model.py           # Static city: nodes, pipes, network (never changes in a run)
 │   ├── scenarios.py       # Crisis configurations
 │   ├── simulator.py       # Simulation execution
@@ -206,8 +223,9 @@ The suite covers routing, allocation, conservation of water, state separation an
 - [x] Add initial automated tests
 - [x] Add dynamic, multi-timestep simulation
 - [x] Swappable static, greedy and coordinated allocation policies
+- [x] Decentralized allocation by Contract Net negotiation
 - [ ] Repeated-seed experimental comparison of the policies
-- [ ] Improve distributed agent negotiation
+- [ ] Agents with acceptable-supply ranges, utilities and rationing
 - [ ] Model uncertain sensor observations
 - [ ] Expand evaluation, testing, and deployment
 

@@ -7,6 +7,9 @@ each rung adds exactly one capability:
     static       fixed routes, fixed order          (no intelligence)
     greedy       + A* rerouting, priority order     (fill each district fully)
     coordinated  + round-robin fairness after critical districts
+
+`decentralized` is not a rung: it has coordinated's capabilities, but no one
+sees the whole city. Districts and reservoirs negotiate (Contract Net).
 """
 from typing import Callable, Dict, List, Tuple
 
@@ -84,10 +87,52 @@ def static_policy(state: CityState) -> Allocation:
     return transfers, log
 
 
+def decentralized_policy(state: CityState) -> Allocation:
+    """Contract Net rounds: districts announce, reservoirs bid, districts award.
+
+    This function is the message bus and the physical world: it passes messages
+    and executes awards in city order. Every decision is made by an agent.
+    """
+    nodes = state.network.nodes.values()
+    districts = [DistrictAgent(n, state) for n in nodes if n.kind == 'district']
+    reservoirs = [ReservoirAgent(n, state) for n in nodes if n.kind == 'reservoir']
+    network = NetworkAgent(state)
+    transfers: List[dict] = []
+    log = ['Decentralized: districts announce, reservoirs bid, districts award (Contract Net).']
+    round_no = 0
+    while True:  # ends: every round that continues delivers >= 1 unit of finite demand
+        round_no += 1
+        announced = [(d, a) for d in districts if (a := d.announce())]
+        bids = [b for r in reservoirs for b in r.bid([a for _, a in announced], network)]
+        awards = [award for d, a in announced
+                  for award in d.award([b for b in bids if b.district == a.district], a.amount)]
+        delivered = failed = 0
+        for bid, awarded in awards:  # city order, like the announcements
+            units = min(awarded, state.path_capacity(list(bid.path)))
+            if units < awarded:
+                failed += 1
+                log.append(f"CNP: {bid.reservoir}→{bid.district} contract failed: pipe full "
+                           f"({units} of {awarded} units)")
+            if units <= 0:
+                continue
+            state.release(bid.reservoir, units)
+            state.move_water(list(bid.path), units)
+            state.received[bid.district] += units
+            delivered += units
+            transfers.append({'source': bid.reservoir, 'destination': bid.district,
+                              'units': units, 'path': list(bid.path), 'path_cost': bid.cost})
+        log.append(f"CNP round {round_no}: {len(announced)} announcements, {len(bids)} bids, "
+                   f"{len(awards)} awards, {failed} contract{'' if failed == 1 else 's'} failed, "
+                   f"{delivered} units delivered")
+        if delivered == 0:
+            return transfers, log
+
+
 POLICIES: Dict[str, Callable[[CityState], Allocation]] = {
     'static': static_policy,
     'greedy': greedy_policy,
     'coordinated': coordinated_policy,
+    'decentralized': decentralized_policy,
 }
 
 

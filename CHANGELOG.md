@@ -5,6 +5,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 ## [Unreleased]
 
 ### Added
+- `decentralized` policy: districts and reservoirs negotiate with the Contract Net Protocol
+  (`DistrictAgent.announce()` / `award()`, `ReservoirAgent.bid()`), with failed contracts logged.
 - `aquagrid/policies.py`: swappable allocation policies `static`, `greedy` and `coordinated`
   (an ablation ladder), selected with `policy=` on `run_scenario` and `run_simulation`.
 - `demo.py --policy NAME` and `demo.py --compare` (single-seed policy comparison table).

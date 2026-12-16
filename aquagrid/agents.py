@@ -39,6 +39,25 @@ class DistrictAgent:
         return WaterRequest(self.district.id, self.state.demand[self.district.id],
                             self.district.priority, self.district.critical)
 
+    def announce(self, chunk: int = 20) -> Optional[WaterRequest]:
+        """Contract Net call for bids: full need if critical, else at most one chunk."""
+        need = self.state.demand[self.district.id] - self.state.received[self.district.id]
+        if need <= 0:
+            return None
+        amount = need if self.district.critical else min(chunk, need)
+        return WaterRequest(self.district.id, amount, self.district.priority, self.district.critical)
+
+    def award(self, bids: List['RouteProposal'], amount: int) -> List[Tuple['RouteProposal', int]]:
+        """Accept the cheapest bids first, never more than `amount` in total."""
+        awards = []
+        for bid in sorted(bids, key=lambda b: (b.cost, b.reservoir)):
+            if amount <= 0:
+                break
+            units = min(bid.capacity, amount)
+            awards.append((bid, units))
+            amount -= units
+        return awards
+
 
 class ReservoirAgent:
     """Offers its reservoir's current level; changes it only by releasing water."""
@@ -51,6 +70,28 @@ class ReservoirAgent:
 
     def release(self, amount: int) -> None:
         self.state.release(self.id, amount)
+
+    def bid(self, announcements: List[WaterRequest],
+            network_agent: 'NetworkAgent') -> List[RouteProposal]:
+        """Bid on announcements, critical first; promises never exceed the level.
+
+        Each bid sees the pipes as they are now, ignoring this reservoir's other
+        bids and every other reservoir's: that is what can make contracts fail.
+        """
+        unpromised = self.state.reservoir_level[self.id]
+        bids = []
+        for a in sorted(announcements, key=lambda a: (not a.critical, -a.priority, a.district)):
+            if unpromised <= 0:
+                break
+            found = network_agent.astar(self.id, a.district)
+            if not found:
+                continue
+            path, cost = found
+            amount = min(a.amount, unpromised, self.state.path_capacity(path))
+            if amount > 0:
+                bids.append(RouteProposal(self.id, a.district, tuple(path), cost, amount))
+                unpromised -= amount
+        return bids
 
 
 class NetworkAgent:

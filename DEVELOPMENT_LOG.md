@@ -102,3 +102,31 @@ HTML demo is identical. Hand-checked city: greedy A=30/B=10, coordinated A=20/B=
   is empty. Predicted from arithmetic before running: R_N-J_C (650) saturates at the morning peak.
 - Static's drought worst hour (65.2%) is *better* than greedy/coordinated (60.0%): adaptive policies
   deliver more early and drain both reservoirs, so they hit a deeper trough. No policy plans ahead.
+
+## Milestone 5: Decentralized coordination with Contract Net (2026-12-16)
+
+Design settled in a grilling session (10 decisions), then built test-first.
+
+- One variable changes from `coordinated`: who decides and what they know. Agent goals
+  (min/max supply, utility, rationing) wait for M6.
+- Districts are managers and reservoirs are contractors. Each agent decides from its own
+  data plus messages; the policy function only passes messages and executes awards.
+- Rules: critical districts announce full need, others at most 20; reservoirs rank
+  critical first, then priority, then id, and promise no more than their level; districts
+  award cheapest first. Awards execute in city order, and one that no longer fits in the
+  pipe delivers what fits and is logged as a failed contract. Rounds stop when one delivers 0.
+
+**Verified:** 50 tests run, 49 pass, 1 expected failure. All 10 new tests failed before the
+code existed. A hand-built city shows a contract failing: the reservoir bids the same 20
+units of pipe to two districts, and the second gets 0. Coordinated scenario data in the HTML
+demo is identical.
+
+**Observed (`--compare`, 24 h, seed 0, no noise; one run, not an experiment):**
+- Served, hospital and worst-hour figures match `coordinated` in every scenario. Failed
+  contracts are re-announced and filled in a later round, so they cost rounds, not water.
+- Failed contracts per day: normal 10, pipe_failure 38, drought 14, demand_spike 127,
+  combined 84. An hour takes up to 21 rounds.
+- Combined: worst district 32.4% vs coordinated 28.6%. From hour 14 the two policies
+  split the same water differently between districts. Whether that difference holds up
+  is a question for M7's repeated seeds.
+

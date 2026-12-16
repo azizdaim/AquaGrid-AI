@@ -45,7 +45,7 @@ def print_hourly(result):
 
 def print_comparison():
     print('\nPOLICY COMPARISON  |  24 h, seed 0, no noise: an illustration, not an experiment')
-    print(f"{'scenario':<14} {'policy':<12} {'served':>7} {'hospital':>9} {'worst hour':>11} "
+    print(f"{'scenario':<14} {'policy':<13} {'served':>7} {'hospital':>9} {'worst hour':>11} "
           f"{'worst district':>15}")
     for key in SCENARIOS:
         for policy in POLICIES:
@@ -56,7 +56,7 @@ def print_comparison():
             hospital = sum(d['delivered'] for d in critical) / sum(d['demand'] for d in critical)
             worst = min(h['metrics']['satisfaction_pct'] for h in history)
             district = min(h['metrics']['min_district_satisfaction_pct'] for h in history)
-            print(f"{key:<14} {policy:<12} {100 * served:>6.1f}% {100 * hospital:>8.1f}% "
+            print(f"{key:<14} {policy:<13} {100 * served:>6.1f}% {100 * hospital:>8.1f}% "
                   f"{worst:>10.1f}% {district:>14.1f}%")
         print()
     print('served/hospital = whole-day delivered / whole-day demand; worst hour = lowest hourly '
