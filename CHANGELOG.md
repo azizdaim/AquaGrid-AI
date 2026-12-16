@@ -5,6 +5,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 ## [Unreleased]
 
 ### Added
+- The sensor experiment: `python3 experiment.py --sensor` writes `results/sensor_experiment.md`
+  and `.json` (4,000 paired runs, plan in `EXPERIMENT.md`). Experiment conditions are now
+  `(policy, ration, sensor)`; rows gain `sensor` and `wasted`.
 - Faulty meters: `run_simulation(..., sensor_error=E)` and `demo.py --sensor-error E`. Each
   district's meter reads its true demand off by up to ±E, from its own random stream, so true
   demand and pipe failures do not change with E. Every policy acts on `CityState.observed`;

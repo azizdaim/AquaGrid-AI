@@ -1,4 +1,4 @@
-"""The pre-registered main experiment (see EXPERIMENT.md): runs, metrics, paired differences.
+"""The pre-registered experiments (see EXPERIMENT.md): runs, metrics, paired differences.
 
 One row per run. Comparisons are paired by seed, because at a given seed every
 policy faces the same demand noise and the same pipe failures.
@@ -11,19 +11,20 @@ from .simulator import run_simulation
 SETTINGS = {'hours': 24, 'demand_noise': 0.1, 'failure_rate': 0.02, 'repair_hours': 8}
 METRICS = ['served_pct', 'hospital_pct', 'worst_hour_pct', 'worst_district_pct',
            'below_min_hours', 'longest_shortfall', 'mean_jain']
-Condition = Tuple[str, Optional[int]]  # (policy, ration_horizon)
+Condition = Tuple[str, Optional[int], float]  # (policy, ration_horizon, sensor_error)
 
 
-def run_one(scenario: str, policy: str, seed: int, ration: Optional[int]) -> dict:
+def run_one(scenario: str, policy: str, seed: int, ration: Optional[int],
+            sensor: float = 0.0) -> dict:
     history = run_simulation(scenario, seed=seed, policy=policy, ration_horizon=ration,
-                             **SETTINGS)['history']
+                             sensor_error=sensor, **SETTINGS)['history']
     hours = len(history)
     hourly = [h['metrics'] for h in history]
     critical = [d for h in history for d in h['districts'] if d['critical']]
     stats = [negotiation_stats(h['decision_log']) for h in history]
     negotiates = policy == 'decentralized'
     return {
-        'scenario': scenario, 'policy': policy, 'ration': ration, 'seed': seed,
+        'scenario': scenario, 'policy': policy, 'ration': ration, 'sensor': sensor, 'seed': seed,
         'served_pct': 100 * sum(m['delivered'] for m in hourly) / sum(m['total_demand'] for m in hourly),
         'hospital_pct': 100 * sum(d['delivered'] for d in critical) / sum(d['demand'] for d in critical),
         'worst_hour_pct': min(m['satisfaction_pct'] for m in hourly),
@@ -34,25 +35,26 @@ def run_one(scenario: str, policy: str, seed: int, ration: Optional[int]) -> dic
         'messages_per_hour': (sum(s['announcements'] + s['bids'] + s['awards'] for s in stats)
                               / hours if negotiates else None),
         'failed_per_hour': sum(s['failed'] for s in stats) / hours if negotiates else None,
+        'wasted': sum(m['oversupplied'] for m in hourly),
     }
 
 
 def run_all(seeds: Sequence[int], scenarios: Sequence[str], policies: Sequence[str],
-            rations: Sequence[Optional[int]]) -> List[dict]:
-    return [run_one(sc, p, seed, r) for sc in scenarios for p in policies
-            for r in rations for seed in seeds]
+            rations: Sequence[Optional[int]], sensors: Sequence[float] = (0.0,)) -> List[dict]:
+    return [run_one(sc, p, seed, r, e) for sc in scenarios for p in policies
+            for r in rations for e in sensors for seed in seeds]
 
 
 def paired(rows: List[dict], metric: str, scenario: str, a: Condition, b: Condition) -> List[float]:
     """Per-seed differences a - b for one metric in one scenario, in seed order."""
-    index: Dict[tuple, float] = {(r['scenario'], r['policy'], r['ration'], r['seed']): r[metric]
+    index: Dict[tuple, float] = {(r['scenario'], r['policy'], r['ration'], r['sensor'], r['seed']): r[metric]
                                  for r in rows}
     seeds = sorted({r['seed'] for r in rows})
     return [index[(scenario, *a, s)] - index[(scenario, *b, s)] for s in seeds]
 
 
 ALL = ['normal', 'pipe_failure', 'drought', 'demand_spike', 'combined']
-COORD, DECENT, LIFE = ('coordinated', None), ('decentralized', None), ('lifeline', None)
+COORD, DECENT, LIFE, STATIC = [(p, None, 0.0) for p in ('coordinated', 'decentralized', 'lifeline', 'static')]
 # (id, claim, [(scenario, metric, a, b, rule)]); rules exactly as in EXPERIMENT.md
 HYPOTHESES = [
     ('H1', 'decentralized matches coordinated within 1 point',
@@ -61,10 +63,24 @@ HYPOTHESES = [
     ('H2', 'lifeline has fewer below-min hours than coordinated',
      [(s, 'below_min_hours', LIFE, COORD, 'below_0') for s in ('drought', 'combined')]),
     ('H3', 'rationing improves the worst hour and costs served',
-     [(s, m, ('coordinated', 12), COORD, rule) for s in ('drought', 'combined')
+     [(s, m, ('coordinated', 12, 0.0), COORD, rule) for s in ('drought', 'combined')
       for m, rule in (('worst_hour_pct', 'above_0'), ('served_pct', 'below_0'))]),
     ('H4', 'coordinated gives the hospital more than static',
-     [(s, 'hospital_pct', COORD, ('static', None), 'above_0') for s in ('pipe_failure', 'combined')]),
+     [(s, 'hospital_pct', COORD, STATIC, 'above_0') for s in ('pipe_failure', 'combined')]),
+]
+SENSOR = 0.2
+SENSOR_POLICIES = ['static', 'coordinated', 'decentralized', 'lifeline']
+C2, D2, L2, S2 = [(p, None, SENSOR) for p in ('coordinated', 'decentralized', 'lifeline', 'static')]
+SENSOR_HYPOTHESES = [
+    ('S1', 'faulty meters cost coordinated water served',
+     [(s, 'served_pct', C2, COORD, 'below_0') for s in ALL]),
+    ('S2', 'with faulty meters, decentralized still matches coordinated within 1 point',
+     [(s, m, D2, C2, 'within_1') for s in ALL
+      for m in ('served_pct', 'hospital_pct', 'worst_hour_pct')]),
+    ('S3', 'with faulty meters, lifeline still has fewer below-min hours than coordinated',
+     [(s, 'below_min_hours', L2, C2, 'below_0') for s in ('drought', 'combined')]),
+    ('S4', 'with faulty meters, coordinated still gives the hospital more than static',
+     [(s, 'hospital_pct', C2, S2, 'above_0') for s in ('pipe_failure', 'combined')]),
 ]
 RULES = {'within_1': lambda lo, hi: -1 <= lo and hi <= 1,
          'below_0': lambda lo, hi: hi < 0,
@@ -87,20 +103,23 @@ def evaluate(rows: List[dict], hypotheses=HYPOTHESES) -> List[dict]:
     return results
 
 
-def summary(rows: List[dict]) -> dict:
+def label(condition: Condition) -> str:
+    policy, ration, sensor = condition
+    return (policy + (f' + rationing {ration}' if ration else '')
+            + (f' at meter error {sensor}' if sensor else ''))
+
+
+def summary(rows: List[dict], hypotheses=HYPOTHESES) -> dict:
     """The evidence the dashboard shows: verdicts, intervals and the cost of decentralization."""
-    def label(condition):
-        policy, ration = condition
-        return f'{policy} + rationing {ration}' if ration else policy
 
     mean = lambda xs: sum(xs) / len(xs)
     hypotheses = [{**h, 'checks': [{**c, 'a': label(c['a']), 'b': label(c['b']),
                                     **{k: round(c[k], 2) for k in ('mean', 'low', 'high')}}
                                    for c in h['checks']]}
-                  for h in evaluate(rows)]
+                  for h in evaluate(rows, hypotheses)]
     cost = {}
     for sc in ALL:
-        sel = [r for r in rows if (r['scenario'], r['policy'], r['ration']) == (sc, 'decentralized', None)]
+        sel = [r for r in rows if (r['scenario'], r['policy'], r['ration'], r['sensor']) == (sc, *DECENT)]
         cost[sc] = {'messages_per_hour': round(mean([r['messages_per_hour'] for r in sel]), 1),
                     'failed_per_hour': round(mean([r['failed_per_hour'] for r in sel]), 2)}
     return {'seeds': len({r['seed'] for r in rows}), 'settings': SETTINGS,

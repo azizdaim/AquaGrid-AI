@@ -4,7 +4,7 @@ They use tiny runs only and check the machinery, never the results.
 """
 import unittest
 
-from aquagrid.experiment import ALL, evaluate, paired, run_all, summary
+from aquagrid.experiment import ALL, SENSOR_HYPOTHESES, evaluate, paired, run_all, summary
 from aquagrid.metrics import bootstrap_ci, longest_shortfall_hours, negotiation_stats
 from aquagrid.model import Node, Pipe, WaterNetwork
 from aquagrid.policies import POLICIES
@@ -66,20 +66,20 @@ class ExperimentTests(unittest.TestCase):
         rows = self.tiny()
         by = {(r['policy'], r['seed']): r['below_min_hours'] for r in rows}
         diffs = paired(rows, 'below_min_hours', 'combined',
-                       ('lifeline', None), ('coordinated', None))
+                       ('lifeline', None, 0.0), ('coordinated', None, 0.0))
         self.assertEqual(diffs, [by['lifeline', s] - by['coordinated', s] for s in (0, 1)])
 
 
 class VerdictTests(unittest.TestCase):
     def rows(self, gap):
         """Synthetic: coordinated's hospital % is `gap` points above static's on every seed."""
-        return [{'scenario': 'x', 'policy': p, 'ration': None, 'seed': s,
+        return [{'scenario': 'x', 'policy': p, 'ration': None, 'sensor': 0.0, 'seed': s,
                  'hospital_pct': 50 + s + (gap if p == 'coordinated' else 0)}
                 for p in ('coordinated', 'static') for s in range(10)]
 
     def hypothesis(self, rule):
-        return [('T', 'test', [('x', 'hospital_pct', ('coordinated', None),
-                                ('static', None), rule)])]
+        return [('T', 'test', [('x', 'hospital_pct', ('coordinated', None, 0.0),
+                                ('static', None, 0.0), rule)])]
 
     def test_rules(self):
         self.assertTrue(evaluate(self.rows(5), self.hypothesis('above_0'))[0]['supported'])
@@ -97,6 +97,36 @@ class SummaryTests(unittest.TestCase):
         self.assertEqual([(h['id'], h['supported']) for h in result['hypotheses']],
                          [(h['id'], h['supported']) for h in evaluate(rows)])
         self.assertEqual(set(result['decentralization_cost']), set(ALL))
+
+
+
+class SensorExperimentTests(unittest.TestCase):
+    @classmethod
+    def setUpClass(cls):
+        cls.rows = run_all([0, 1], ALL, ['static', 'coordinated', 'decentralized', 'lifeline'],
+                           [None], sensors=[0.0, 0.2])
+
+    def test_rows_record_the_meter_error_and_waste(self):
+        self.assertEqual({r['sensor'] for r in self.rows}, {0.0, 0.2})
+        self.assertTrue(all(r['wasted'] == 0 for r in self.rows if r['sensor'] == 0.0))
+        self.assertTrue(any(r['wasted'] > 0 for r in self.rows if r['sensor'] == 0.2))
+
+    def test_pairs_by_meter_error(self):
+        same = paired(self.rows, 'served_pct', 'normal', ('coordinated', None, 0.2),
+                      ('coordinated', None, 0.2))
+        self.assertEqual(same, [0, 0])
+        self.assertNotEqual(paired(self.rows, 'served_pct', 'normal', ('coordinated', None, 0.2),
+                                   ('coordinated', None, 0.0)), [0, 0])
+
+    def test_sensor_hypotheses_match_the_plan(self):
+        result = evaluate(self.rows, SENSOR_HYPOTHESES)
+        self.assertEqual([(h['id'], len(h['checks'])) for h in result],
+                         [('S1', 5), ('S2', 15), ('S3', 2), ('S4', 2)])
+
+    def test_summary_labels_the_meter_error(self):
+        result = summary(self.rows, SENSOR_HYPOTHESES)
+        first = result['hypotheses'][0]['checks'][0]
+        self.assertEqual((first['a'], first['b']), ('coordinated at meter error 0.2', 'coordinated'))
 
 
 if __name__ == '__main__':
