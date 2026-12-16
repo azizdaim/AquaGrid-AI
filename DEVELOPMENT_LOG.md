@@ -164,3 +164,32 @@ are identical to the previous commit, and the HTML snapshot data is identical.
 - Drought hours 3-5: North is rationed while South spills and every district gets 100%, so
   rationing moved load onto a full reservoir. `rationed_reservoirs` > 0 does not mean a shortfall.
 - The worst hour is still the last one: a 12-hour window cannot flatten a 24-hour decline.
+
+## Milestone 7: District minimums, the lifeline policy (2026-12-16)
+
+Design settled in a grilling session (9 decisions), then built test-first.
+
+- A district's goal is an essential minimum (half its demand, rounded up; critical: all of
+  it) plus a two-tier utility: water below the minimum is worth more. No separate maximum,
+  because demand already caps deliveries.
+- `lifeline` is a new centralized policy beside `coordinated`, so earlier results stay valid.
+- A feasibility check before the design showed the 50% minimums exceed all water delivered in
+  combined hours 14-23. That changed one earlier answer: tier 1 is filled in turns, not by
+  priority, or Industrial (priority 1) would get nothing in those hours.
+
+**Verified:** 65 tests run, 64 pass, 1 expected failure. All 7 new tests failed before the code
+existed. The four existing policies give identical output in all 20 scenario x policy runs
+(noise and random failures on), apart from the new metric, and the HTML snapshot data is identical.
+
+**Observed (`--compare`, 24 h, seed 0; one run, not an experiment), below min district-hours:**
+- drought: lifeline 0, coordinated 2; worst district 50.0% vs 45.5%.
+- combined: lifeline 28, coordinated 32; worst district unchanged at 28.6%.
+- combined with `--ration 12`: lifeline 0, coordinated 4, greedy 39. Rationing and lifeline
+  together keep every district at its minimum all day; neither does that alone.
+- demand_spike with `--ration 12`: lifeline worst district 62.1% vs coordinated 66.1%, the
+  predicted cost of giving extras by priority.
+
+**Limitation found:** tier-1 turns are equal in units, not percentage. Combined hour 18: 605
+units for five districts after the hospital's single pipe (110) gives about 120 each, so Central
+(demand 419) gets 28.6% while University (273) gets 49.8%. Equal percentages would give each
+about 36%. A candidate for M8, not changed here.

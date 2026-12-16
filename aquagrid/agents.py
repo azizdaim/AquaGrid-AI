@@ -7,6 +7,9 @@ from .model import Node
 from .state import CityState
 
 
+MINIMUM_SHARE = 0.5  # essential share of demand every non-critical district is owed
+
+
 @dataclass(frozen=True)
 class WaterRequest:
     district: str
@@ -39,6 +42,11 @@ class DistrictAgent:
     def request(self) -> WaterRequest:
         return WaterRequest(self.district.id, self.state.demand[self.district.id],
                             self.district.priority, self.district.critical)
+
+    def minimum(self) -> int:
+        """Essential water this hour: all of it if critical, else half, rounded up."""
+        demand = self.state.demand[self.district.id]
+        return demand if self.district.critical else math.ceil(MINIMUM_SHARE * demand)
 
     def announce(self, chunk: int = 20) -> Optional[WaterRequest]:
         """Contract Net call for bids: full need if critical, else at most one chunk."""
@@ -180,8 +188,12 @@ class CrisisCoordinatorAgent:
         self.transfers: List[dict] = []
         self.decision_log: List[str] = []
 
-    def allocate(self, request: WaterRequest) -> bool:
-        remaining = self.state.demand[request.district] - self.state.received[request.district]
+    def allocate(self, request: WaterRequest, up_to: Optional[int] = None) -> bool:
+        """Dispatch one chunk towards the district's demand, or towards `up_to` if lower."""
+        target = self.state.demand[request.district]
+        if up_to is not None:
+            target = min(target, up_to)
+        remaining = target - self.state.received[request.district]
         if remaining <= 0:
             return False
         offers = [r.offer() for r in self.reservoirs.values()]

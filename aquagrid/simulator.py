@@ -6,7 +6,7 @@ allocation logic and one output format.
 import random
 from typing import Dict, List, Optional
 
-from .agents import ReservoirAgent
+from .agents import DistrictAgent, ReservoirAgent
 from .metrics import critical_satisfaction_pct, jain_index, unmet_critical_units
 from .model import Pipe, WaterNetwork, make_city
 from .policies import Allocation, get_policy
@@ -195,6 +195,9 @@ def run_simulation(key: str = 'normal', hours: int = 24, seed: int = 0,
             r['allowance'] = allowance[r['id']]
             rationed += r['allowance'] < r['initial'] and r['released'] == r['allowance']
         record['metrics']['rationed_reservoirs'] = rationed  # releases rationing limited
+        record['metrics']['districts_below_minimum'] = sum(  # non-critical, vs the 50% line
+            1 for n in districts if not n.critical
+            and state.received[n.id] < DistrictAgent(n, state).minimum())
         # 6. Refill; water above storage spills and is wasted.
         spilled = 0
         for r in state.reservoir_level:

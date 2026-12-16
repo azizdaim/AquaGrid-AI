@@ -8,6 +8,9 @@ each rung adds exactly one capability:
     greedy       + A* rerouting, priority order     (fill each district fully)
     coordinated  + round-robin fairness after critical districts
 
+`lifeline` is not a rung either: a different fairness rule beside coordinated.
+Everyone's essential minimum comes before anyone's extras.
+
 `decentralized` is not a rung: it has coordinated's capabilities, but no one
 sees the whole city. Districts and reservoirs negotiate (Contract Net).
 """
@@ -42,6 +45,30 @@ def greedy_policy(state: CityState) -> Allocation:
                       key=lambda r: (-r.priority, r.district))
     for request in requests:
         while coordinator.allocate(request):  # same 20-unit dispatch as coordinated
+            pass
+    return coordinator.transfers, coordinator.decision_log
+
+
+def lifeline_policy(state: CityState) -> Allocation:
+    """Critical in full, then everyone to their minimum in turns, then extras by priority."""
+    districts, coordinator = _agents(state)
+    coordinator.decision_log.append(
+        'Lifeline: critical districts in full, then every district to its minimum '
+        'in 20-unit turns, then the rest by priority.')
+    requests = sorted((d.request() for d in districts.values()),
+                      key=lambda r: (-r.priority, r.district))
+    others = [r for r in requests if not r.critical]
+    for request in (r for r in requests if r.critical):
+        while coordinator.allocate(request):
+            pass
+    # Tier 1 in turns: if minimums cannot all be met, everyone progresses equally.
+    # any([...]) builds the whole list first, so every district gets its turn each round.
+    minimum = {r.district: districts[r.district].minimum() for r in others}
+    while any([coordinator.allocate(r, up_to=minimum[r.district]) for r in others]):
+        pass
+    # Tier 2: extras by priority (requests are already in priority order).
+    for request in others:
+        while coordinator.allocate(request):
             pass
     return coordinator.transfers, coordinator.decision_log
 
@@ -133,6 +160,7 @@ POLICIES: Dict[str, Callable[[CityState], Allocation]] = {
     'greedy': greedy_policy,
     'coordinated': coordinated_policy,
     'decentralized': decentralized_policy,
+    'lifeline': lifeline_policy,
 }
 
 

@@ -5,6 +5,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 ## [Unreleased]
 
 ### Added
+- `lifeline` policy: critical districts in full, then every district to its minimum
+  (`DistrictAgent.minimum()`, half of demand rounded up) in turns, then extras by priority.
+- `districts_below_minimum` in hourly records and a `below min` column in `demo.py --compare`.
+- `CrisisCoordinatorAgent.allocate(request, up_to=...)` serves towards a lower target.
 - Reservoir rationing: `run_simulation(..., ration_horizon=H)` and `demo.py --ration H`. Each
   reservoir sets an hourly allowance with `ReservoirAgent.ration()`, and `CityState.release()`
   enforces it. Hourly records gain `allowance` per reservoir and `rationed_reservoirs`.

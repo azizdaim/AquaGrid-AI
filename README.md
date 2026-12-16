@@ -64,6 +64,14 @@ attributed to that capability.
 | `greedy` | ✓ A* each dispatch | ✓ fill highest priority fully first | ✗ |
 | `coordinated` (default) | ✓ A* each dispatch | ✓ critical first | ✓ 20-unit round-robin |
 
+`lifeline` is a different fairness rule beside `coordinated`, not another rung. Critical
+districts are served in full, then every other district gets 20-unit turns up to its minimum
+(half its demand, rounded up, `MINIMUM_SHARE`), then what is left goes by priority. Everyone's
+essentials come before anyone's extras. Turns are equal in units, not in percentage, so a
+district with large demand reaches a lower share when minimums cannot all be met. Outside a
+crisis it can be *less* equal than `coordinated`, because extras go by priority instead of turns.
+`--compare` reports `below min`: district-hours where a non-critical district got under half.
+
 ```bash
 python3 demo.py --scenario drought --hours 24 --policy greedy
 python3 demo.py --compare     # every scenario × policy, 24 h, one seed
@@ -251,7 +259,7 @@ The suite covers routing, allocation, conservation of water, state separation an
 - [x] Swappable static, greedy and coordinated allocation policies
 - [x] Decentralized allocation by Contract Net negotiation
 - [x] Reservoir rationing over a demand forecast
-- [ ] Districts with acceptable-supply ranges and utilities
+- [x] District minimums: the `lifeline` policy
 - [ ] Repeated-seed experimental comparison of policies and rationing
 - [ ] Dashboard redesign on the hourly simulation
 - [ ] Model uncertain sensor observations

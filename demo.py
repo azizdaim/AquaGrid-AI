@@ -49,7 +49,7 @@ def print_comparison(ration=None):
     print('\nPOLICY COMPARISON  |  24 h, seed 0, no noise, rationing '
           f"{ration or 'off'}: an illustration, not an experiment")
     print(f"{'scenario':<14} {'policy':<13} {'served':>7} {'hospital':>9} {'worst hour':>11} "
-          f"{'worst district':>15} {'left at end':>12}")
+          f"{'worst district':>15} {'below min':>10} {'left at end':>12}")
     for key in SCENARIOS:
         for policy in POLICIES:
             history = run_simulation(key, 24, 0, policy=policy, ration_horizon=ration)['history']
@@ -59,12 +59,14 @@ def print_comparison(ration=None):
             hospital = sum(d['delivered'] for d in critical) / sum(d['demand'] for d in critical)
             worst = min(h['metrics']['satisfaction_pct'] for h in history)
             district = min(h['metrics']['min_district_satisfaction_pct'] for h in history)
+            below = sum(h['metrics']['districts_below_minimum'] for h in history)
             left = sum(r['remaining'] for r in history[-1]['reservoirs'])
             print(f"{key:<14} {policy:<13} {100 * served:>6.1f}% {100 * hospital:>8.1f}% "
-                  f"{worst:>10.1f}% {district:>14.1f}% {left:>12}")
+                  f"{worst:>10.1f}% {district:>14.1f}% {below:>10} {left:>12}")
         print()
     print('served/hospital = whole-day delivered / whole-day demand; worst hour = lowest hourly '
           'served %;\nworst district = lowest % any single district gets in any hour; '
+          'below min = district-hours under\nhalf their demand (non-critical); '
           'left at end = water in the reservoirs after the last hour.')
 
 
