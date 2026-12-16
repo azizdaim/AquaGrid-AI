@@ -4,8 +4,9 @@ Both share allocate_hour() and summarize(), so there is one copy of the
 allocation logic and one output format.
 """
 import random
-from typing import Dict, List
+from typing import Dict, List, Optional
 
+from .agents import ReservoirAgent
 from .metrics import critical_satisfaction_pct, jain_index, unmet_critical_units
 from .model import Pipe, WaterNetwork, make_city
 from .policies import Allocation, get_policy
@@ -29,6 +30,12 @@ def scenario_pipe(network: WaterNetwork, key: str, a: str, b: str) -> Pipe:
 def allocate_hour(state: CityState, policy: str) -> Allocation:
     """Run one allocation policy on `state` (changing it)."""
     return get_policy(policy)(state)
+
+
+def expected_demand(node, hour: int, demand_multiplier: float) -> float:
+    """A district's demand this hour before noise (critical districts run flat)."""
+    shape = 1.0 if node.critical else DEMAND_PATTERN[hour % 24]
+    return node.demand * shape * demand_multiplier
 
 
 def summarize(key: str, state: CityState, initial_level: Dict[str, int],
@@ -114,12 +121,15 @@ def run_scenario(key: str = 'normal', policy: str = 'coordinated') -> dict:
 
 def run_simulation(key: str = 'normal', hours: int = 24, seed: int = 0,
                    demand_noise: float = 0.0, failure_rate: float = 0.0,
-                   repair_hours: int = 8, policy: str = 'coordinated') -> dict:
+                   repair_hours: int = 8, policy: str = 'coordinated',
+                   ration_horizon: Optional[int] = None) -> dict:
     """Hour-by-hour simulation. Same arguments always give the same result.
 
     demand_noise: each district's hourly demand varies by up to +/- this fraction.
     failure_rate: chance per working pipe per hour of a random failure, which
     lasts `repair_hours`. Both default to 0, so scenarios are fully scripted.
+    ration_horizon: if set, each reservoir caps its hourly release so that its
+    supply lasts this many hours of forecast demand. None (default) = no rationing.
     """
     spec = get_spec(key)
     get_policy(policy)  # fail fast on an unknown name
@@ -127,6 +137,9 @@ def run_simulation(key: str = 'normal', hours: int = 24, seed: int = 0,
         raise ValueError('hours must be between 1 and 72')
     if not 0 <= demand_noise <= 0.5 or not 0 <= failure_rate <= 1 or repair_hours < 1:
         raise ValueError('need 0 <= demand_noise <= 0.5, 0 <= failure_rate <= 1, repair_hours >= 1')
+    if ration_horizon is not None and (type(ration_horizon) is not int
+                                       or not 1 <= ration_horizon <= 72):
+        raise ValueError('ration_horizon must be None or a whole number from 1 to 72')
 
     rng = random.Random(seed)  # one generator per run, never the global `random`
     network = make_city()
@@ -157,19 +170,31 @@ def run_simulation(key: str = 'normal', hours: int = 24, seed: int = 0,
                     state.failed.add(pipe)
                     repair_at[pipe] = hour + repair_hours
         # 2. Demand for this hour (critical districts run around the clock).
-        for n in network.nodes.values():
-            if n.kind == 'district':
-                shape = 1.0 if n.critical else DEMAND_PATTERN[hour % 24]
-                noise = rng.uniform(-demand_noise, demand_noise) if demand_noise else 0.0
-                state.demand[n.id] = round(n.demand * shape * spec['demand_multiplier']
-                                           * (1 + noise))
+        districts = [n for n in network.nodes.values() if n.kind == 'district']
+        for n in districts:
+            noise = rng.uniform(-demand_noise, demand_noise) if demand_noise else 0.0
+            state.demand[n.id] = round(expected_demand(n, hour, spec['demand_multiplier'])
+                                       * (1 + noise))
         # 3. Reset this hour's flows; stocks (levels, failures) carry over.
         state.flow = {}
         state.received = {d: 0 for d in state.demand}
         initial_level = dict(state.reservoir_level)
-        # 4. Allocate, 5. record.
+        # 4. Rationing: each reservoir sets its allowance from the forecast (no noise).
+        state.allowance = {}
+        if ration_horizon:
+            forecast = [sum(expected_demand(n, t, spec['demand_multiplier']) for n in districts)
+                        for t in range(hour, hour + ration_horizon)]
+            state.allowance = {r.id: ReservoirAgent(r, state).ration(
+                forecast, inflow[r.id], ration_horizon) for r in reservoirs}
+        allowance = dict(state.allowance) or initial_level
+        # 5. Allocate and record.
         record = summarize(key, state, initial_level, *allocate_hour(state, policy))
         record['hour'] = hour
+        rationed = 0
+        for r in record['reservoirs']:
+            r['allowance'] = allowance[r['id']]
+            rationed += r['allowance'] < r['initial'] and r['released'] == r['allowance']
+        record['metrics']['rationed_reservoirs'] = rationed  # releases rationing limited
         # 6. Refill; water above storage spills and is wasted.
         spilled = 0
         for r in state.reservoir_level:
@@ -182,6 +207,6 @@ def run_simulation(key: str = 'normal', hours: int = 24, seed: int = 0,
     return {
         'key': key, 'scenario': spec['label'], 'policy': policy, 'hours': hours, 'seed': seed,
         'settings': {'demand_noise': demand_noise, 'failure_rate': failure_rate,
-                     'repair_hours': repair_hours},
+                     'repair_hours': repair_hours, 'ration_horizon': ration_horizon},
         'history': history,
     }

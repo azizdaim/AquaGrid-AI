@@ -22,13 +22,18 @@ def two_district_city(a_pipe_capacity=100):
     return WaterNetwork(nodes, pipes)
 
 
+def assert_correct(test, record):
+    """Water conserved, pipes within capacity, failed pipes empty, no one over-served."""
+    m = record['metrics']
+    test.assertEqual(m['delivered'], sum(r['released'] for r in record['reservoirs']))
+    test.assertTrue(all(p['used'] <= p['capacity'] for p in record['pipes']))
+    test.assertTrue(all(p['used'] == 0 for p in record['pipes'] if not p['active']))
+    test.assertTrue(all(d['delivered'] <= d['demand'] for d in record['districts']))
+
+
 class EveryPolicyIsCorrectTests(unittest.TestCase):
     def check(self, record):
-        m = record['metrics']
-        self.assertEqual(m['delivered'], sum(r['released'] for r in record['reservoirs']))
-        self.assertTrue(all(p['used'] <= p['capacity'] for p in record['pipes']))
-        self.assertTrue(all(p['used'] == 0 for p in record['pipes'] if not p['active']))
-        self.assertTrue(all(d['delivered'] <= d['demand'] for d in record['districts']))
+        assert_correct(self, record)
 
     def test_snapshot_and_24_hours_for_every_scenario(self):
         for policy in POLICIES:

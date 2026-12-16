@@ -72,7 +72,7 @@ def static_policy(state: CityState) -> Allocation:
             continue
         reservoir, path, cost = routes[d]
         volume = min(state.demand[d] - state.received[d],
-                     state.reservoir_level[reservoir], state.path_capacity(path))
+                     state.available(reservoir), state.path_capacity(path))
         if volume <= 0:
             pipes = [state.network.get_pipe(a, b) for a, b in zip(path, path[1:])]
             reason = 'broken' if any(p in state.failed for p in pipes) else 'out of water or capacity'

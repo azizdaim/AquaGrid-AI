@@ -130,3 +130,37 @@ demo is identical.
   split the same water differently between districts. Whether that difference holds up
   is a question for M7's repeated seeds.
 
+## Milestone 6: Reservoir rationing (2026-12-16)
+
+Design settled in a grilling session (11 decisions), then built test-first.
+
+- One variable: *when* reservoirs release. District goals move to M7, experiments to M8,
+  the dashboard to M9.
+- A run setting for every policy, off by default. The single-hour snapshot never rations.
+- Each reservoir sets allowance = min(level, ceil((level + (H-1) x inflow) x F_now / sum of F over H)),
+  from its own level and inflow plus a noise-free demand forecast. `release()` enforces it.
+
+**Prototypes before the design (`coordinated`, 24 h, seed 0):**
+- Without a forecast (allowance = inflow + level / H), rationing hurt days with no shortage:
+  demand_spike worst hour 83.0% -> 72.6% at H=24 with 4877 units left; normal worst hour
+  98.8% -> 92.9% at H=48. That is why the reservoir gets a forecast.
+- With the forecast, a city-wide "is there a shortage?" check before rationing changed
+  almost nothing (served differs by at most 0.3 points), so each reservoir rations on its own.
+
+**Design change during the build:** `withheld` (level minus allowance) would have been large
+in every hour even on normal days, where the allowance never limits anything (North: level
+7700, allowance about 1230, releases about 700). It became `rationed_reservoirs`: reservoirs
+that released exactly an allowance below their level.
+
+**Verified:** 58 tests run, 57 pass, 1 expected failure. All 8 new tests failed before the
+code existed. With rationing off, all 20 scenario x policy runs (with noise and random failures)
+are identical to the previous commit, and the HTML snapshot data is identical.
+
+**Observed (`--compare --ration 12` vs off, 24 h, seed 0; one run, not an experiment):**
+- normal, pipe_failure: no change.
+- drought: worst hour 60.0% -> 73.5% (static 65.2% -> 74.6%), served -1.9 points, 538 units left.
+- combined: worst hour 37.1% -> 51.9%; coordinated worst district 28.6% -> 43.7%; served -1.2 points.
+- demand_spike: a cost with no gain: served 94.6% -> 94.3%, greedy worst district 66.1% -> 62.1%.
+- Drought hours 3-5: North is rationed while South spills and every district gets 100%, so
+  rationing moved load onto a full reservoir. `rationed_reservoirs` > 0 does not mean a shortfall.
+- The worst hour is still the last one: a 12-hour window cannot flatten a 24-hour decline.

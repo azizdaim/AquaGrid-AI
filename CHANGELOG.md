@@ -5,6 +5,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 ## [Unreleased]
 
 ### Added
+- Reservoir rationing: `run_simulation(..., ration_horizon=H)` and `demo.py --ration H`. Each
+  reservoir sets an hourly allowance with `ReservoirAgent.ration()`, and `CityState.release()`
+  enforces it. Hourly records gain `allowance` per reservoir and `rationed_reservoirs`.
+- `demo.py --compare` shows water left in the reservoirs at the end of the run.
 - `decentralized` policy: districts and reservoirs negotiate with the Contract Net Protocol
   (`DistrictAgent.announce()` / `award()`, `ReservoirAgent.bid()`), with failed contracts logged.
 - `aquagrid/policies.py`: swappable allocation policies `static`, `greedy` and `coordinated`
@@ -22,6 +26,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 - Regression tests for routing, the critical metric, and the known greedy-allocation limitation.
 
 ### Changed
+- Policies read `CityState.available(r)` (level capped by any allowance) instead of the raw level.
 - `summarize()` takes `transfers` and `decision_log` instead of the coordinator.
 - Scenarios list `failures` as `(a, b, fails_at, repaired_at)` instead of `broken_pipes`.
 - `run_scenario` shares `allocate_hour()` and `summarize()` with the hourly simulation; its output is unchanged.

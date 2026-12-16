@@ -1,7 +1,8 @@
 """Explicit message exchange between four deliberative/reactive agent roles."""
 from dataclasses import dataclass
-from typing import Dict, List, Optional, Tuple
+from typing import Dict, List, Optional, Sequence, Tuple
 import heapq
+import math
 from .model import Node
 from .state import CityState
 
@@ -66,10 +67,24 @@ class ReservoirAgent:
         self.state = state
 
     def offer(self) -> WaterOffer:
-        return WaterOffer(self.id, self.state.reservoir_level[self.id])
+        return WaterOffer(self.id, self.state.available(self.id))
 
     def release(self, amount: int) -> None:
         self.state.release(self.id, amount)
+
+    def ration(self, forecast: Sequence[float], inflow: int, horizon: int) -> int:
+        """This hour's allowance: my supply over the horizon x this hour's forecast share.
+
+        forecast = expected city demand for this hour and the next horizon-1.
+        Uses only my level, my inflow and the public forecast; when supply is
+        ample the allowance is above what I would release anyway.
+        """
+        level = self.state.reservoir_level[self.id]
+        total = sum(forecast)
+        if total <= 0:
+            return level
+        supply = level + (horizon - 1) * inflow  # refill arrives at the end of each hour
+        return min(level, math.ceil(supply * forecast[0] / total))
 
     def bid(self, announcements: List[WaterRequest],
             network_agent: 'NetworkAgent') -> List[RouteProposal]:
@@ -78,7 +93,7 @@ class ReservoirAgent:
         Each bid sees the pipes as they are now, ignoring this reservoir's other
         bids and every other reservoir's: that is what can make contracts fail.
         """
-        unpromised = self.state.reservoir_level[self.id]
+        unpromised = self.state.available(self.id)
         bids = []
         for a in sorted(announcements, key=lambda a: (not a.critical, -a.priority, a.district)):
             if unpromised <= 0:

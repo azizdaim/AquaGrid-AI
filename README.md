@@ -88,6 +88,32 @@ A reservoir bids as if it were alone in the pipes, so two awards can count on th
 capacity. The second contract then fails, is logged as `contract failed: pipe full`, and the
 district re-announces next round. Rounds end when one delivers nothing.
 
+### Rationing
+
+Without rationing every policy is myopic in time: it releases all it can each hour, so in a
+drought the reservoirs run dry by about hour 20. With `ration_horizon=H` (`--ration H`), each
+reservoir caps this hour's release before the policy runs:
+
+```text
+allowance = min(level, ⌈(level + (H−1) × inflow) × F_now / ΣF_next_H⌉)
+```
+
+Read it as "release this hour's share of the forecast, applied to my own supply". F is the
+expected city demand (daily pattern × scenario level, without noise). Each reservoir uses only
+its own level and inflow plus that public forecast, so rationing works the same under every
+policy. When supply is ample the allowance is above what the reservoir would release anyway.
+
+A first prototype without the forecast (allowance = inflow + level / H) rationed on normal days
+too, because a reservoir that knows nothing about demand cannot tell a drought from a quiet hour.
+
+```bash
+python3 demo.py --scenario drought --hours 24 --ration 12
+python3 demo.py --compare --ration 12
+```
+
+Rationing trades total water delivered for a better worst hour. Water still in storage when
+the run ends is shown as "left at end" but is not valued, so short runs undersell rationing.
+
 ## 🚀 Getting started
 
 ### Requirements
@@ -224,8 +250,10 @@ The suite covers routing, allocation, conservation of water, state separation an
 - [x] Add dynamic, multi-timestep simulation
 - [x] Swappable static, greedy and coordinated allocation policies
 - [x] Decentralized allocation by Contract Net negotiation
-- [ ] Repeated-seed experimental comparison of the policies
-- [ ] Agents with acceptable-supply ranges, utilities and rationing
+- [x] Reservoir rationing over a demand forecast
+- [ ] Districts with acceptable-supply ranges and utilities
+- [ ] Repeated-seed experimental comparison of policies and rationing
+- [ ] Dashboard redesign on the hourly simulation
 - [ ] Model uncertain sensor observations
 - [ ] Expand evaluation, testing, and deployment
 

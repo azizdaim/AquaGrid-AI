@@ -17,6 +17,7 @@ class CityState:
     received: Dict[str, int]         # water delivered to each district so far
     flow: Dict[Pipe, int] = field(default_factory=dict)  # units in each pipe this step
     failed: Set[Pipe] = field(default_factory=set)
+    allowance: Dict[str, int] = field(default_factory=dict)  # rationing; absent = no limit
 
     @classmethod
     def initial(cls, network: WaterNetwork, supply_multiplier: float = 1,
@@ -35,7 +36,8 @@ class CityState:
     def copy(self) -> 'CityState':
         """Independent copy; the static network is shared, never copied."""
         return CityState(self.network, dict(self.reservoir_level), dict(self.demand),
-                         dict(self.received), dict(self.flow), set(self.failed))
+                         dict(self.received), dict(self.flow), set(self.failed),
+                         dict(self.allowance))
 
     def remaining(self, pipe: Pipe) -> int:
         return 0 if pipe in self.failed else pipe.capacity - self.flow.get(pipe, 0)
@@ -51,7 +53,14 @@ class CityState:
             pipe = self.network.get_pipe(a, b)
             self.flow[pipe] = self.flow.get(pipe, 0) + volume
 
+    def available(self, reservoir: str) -> int:
+        """Water this reservoir may release now: its level, capped by any allowance."""
+        level = self.reservoir_level[reservoir]
+        return min(level, self.allowance.get(reservoir, level))
+
     def release(self, reservoir: str, amount: int) -> None:
-        if amount <= 0 or amount > self.reservoir_level[reservoir]:
-            raise ValueError('Cannot release more than current supply')
+        if amount <= 0 or amount > self.available(reservoir):
+            raise ValueError('Cannot release more than current supply or allowance')
         self.reservoir_level[reservoir] -= amount
+        if reservoir in self.allowance:
+            self.allowance[reservoir] -= amount
