@@ -262,3 +262,40 @@ far down on phones.
 **Size:** the page is about 1.2 MB, against an estimate of about 550 KB: the three embedded
 fonts are about 190 KB and the hourly decision logs, trimmed to 8 lines per hour, most of
 the rest.
+
+## Milestone 10: Faulty meters and the sensor experiment (2026-12-16)
+
+Design settled in a grilling session (13 decisions). The plan (a new section of
+`EXPERIMENT.md`) was committed alone (40a2576) before any sensor code.
+
+- Each district's meter reads true demand x (1 + u), u uniform in ±`sensor_error`, from its
+  own random stream (`random.Random('sensor:<seed>')`), so true demand and pipe failures are
+  identical at every meter setting and runs stay paired. A test checks this.
+- Every policy reads `CityState.observed`, `static` included (it used to read the truth
+  directly). Metrics use the truth: served = min(delivered, true demand); the rest is
+  `oversupplied` (wasted). Below-min is judged against the true half.
+- Experiment conditions became `(policy, ration, sensor)`; the main report reran byte-identical
+  twice (after the engine change and after the runner change).
+
+**Verified:** 91 tests run, 90 pass, 1 expected failure. New tests failed before the code
+existed. No 10-seed trial run of the sensor experiment was made, to avoid seeing verdicts
+early; the full 4,000 runs took 70 seconds.
+
+**Results (100 seeds, meter error 0.2):**
+- S1 supported: coordinated loses 1.26 (combined) to 3.77 (normal) points of water served.
+- S2 supported: decentralized within ±1 of coordinated everywhere (largest gap 0.15). Meter
+  errors did not compound across negotiation rounds.
+- S3 **not supported, and reversed**: lifeline has more below-min hours than coordinated,
+  drought +1.85 [+1.38, +2.35], combined +4.71 [+4.09, +5.34].
+- S4 supported: hospital +25.90 (pipe_failure), +30.64 (combined) over static.
+
+**Exploratory, checked after seeing S3 (not a claim):** in combined, 956 of lifeline's 3,445
+below-min district-hours (28%) were hours where it delivered half of the *reading* but not
+half of the *truth*; for coordinated, 224 of 2,974 (8%). The difference (732) is larger than
+lifeline's whole excess (471), which fits the idea that a policy aiming exactly at a line is
+fragile to measurement error, while coordinated's turns past the line act as a margin.
+Other exploratory results: static wastes the least water (it delivers least) and loses the
+fewest points; lifeline wastes and loses the most.
+
+**Follow-ups:** a lifeline with a safety margin (target above half of the reading) needs its
+own pre-registered test; meter bias, dropouts and a dose sweep remain.

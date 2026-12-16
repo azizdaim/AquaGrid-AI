@@ -5,6 +5,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 ## [Unreleased]
 
 ### Added
+- The offline viewer shows the sensor experiment (S1-S4) in its Evidence section.
 - The sensor experiment: `python3 experiment.py --sensor` writes `results/sensor_experiment.md`
   and `.json` (4,000 paired runs, plan in `EXPERIMENT.md`). Experiment conditions are now
   `(policy, ration, sensor)`; rows gain `sensor` and `wasted`.

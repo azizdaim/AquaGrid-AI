@@ -122,6 +122,7 @@ td.r,th.r{text-align:right}
 .ci-axis{font:500 13px var(--draft);color:var(--ink-2);display:grid;grid-template-columns:minmax(9rem,13rem) 1fr 8.5rem;gap:12px;padding:6px 0 2px}
 @media (max-width:640px){.lbl{font-size:40px}.lbl2{display:none}.tag{white-space:normal}.tag svg{flex:none}.strip .ax{font-size:26px}.strip .odd{display:none}}
 @media (max-width:640px){.ci-row,.ci-axis{grid-template-columns:1fr 7.5rem}.ci-row svg{grid-column:1/-1;grid-row:2}.ci-axis span:first-child{display:none}}
+h3.sub{font:700 20px/1.3 var(--draft);letter-spacing:.02em;margin:48px 0 8px}
 .limits li{margin-bottom:10px}
 footer{margin-top:56px;padding-top:14px;border-top:1.5px solid var(--ink);font-size:15px;color:var(--ink-2);max-width:68ch}
 
@@ -194,6 +195,9 @@ footer{margin-top:56px;padding-top:14px;border-top:1.5px solid var(--ink);font-s
     <div class="h2row"><h2 id="ev-h">Evidence</h2><span class="sheetno">Sheet 4 of 5</span></div>
     <p id="ev-p"></p>
     <div id="hyps"></div>
+    <h3 class="sub" id="meters">With faulty meters</h3>
+    <p id="sensor-p"></p>
+    <div id="sensor-hyps"></div>
   </section>
 
   <section id="limits" aria-labelledby="lim-h">
@@ -233,7 +237,11 @@ const PLAIN = {
   H1: 'Districts and reservoirs negotiating on their own delivered as much water as one coordinator that sees the whole city.',
   H2: 'Guaranteeing every district half its demand before anyone gets extras cut the hours any district fell below that line.',
   H3: 'Holding water back for later hours raised the worst hour of the day, at a small cost in total water delivered.',
-  H4: 'Rerouting around a broken pipe kept far more water reaching the hospital than fixed routes did.'
+  H4: 'Rerouting around a broken pipe kept far more water reaching the hospital than fixed routes did.',
+  S1: 'Meters off by up to 20% cost the coordinator water served in every scenario: water sent on an over-reading meter is wasted, and an under-reading district asks for too little.',
+  S2: 'Negotiating districts and reservoirs still matched the single coordinator: meter errors did not compound across negotiation rounds.',
+  S3: 'Reversed: with faulty meters, lifeline had more below-minimum hours than coordinated. Lifeline stops at half of what the meter reads, so an under-reading meter leaves a district just below its true half, while coordinated keeps sharing past the line. (That explanation comes from an exploratory check, not a tested claim.)',
+  S4: 'Rerouting still kept far more water reaching the hospital than fixed routes did.'
 };
 const nodes = DATA.nodes, byId = Object.fromEntries(nodes.map(n => [n.id, n]));
 const districts = nodes.filter(n => n.kind === 'district'), reservoirs = nodes.filter(n => n.kind === 'reservoir');
@@ -400,7 +408,10 @@ $('lede').textContent = `AquaGrid simulates a synthetic city of ${w(reservoirs.l
   `${w(nodes.length - reservoirs.length - districts.length)} junctions and ${w(districts.length)} districts, one of them a hospital. ` +
   `${cap(w(DATA.policies.length))} allocation policies, from fixed routes to agents negotiating by Contract Net, share water hour by hour ` +
   `through pipe failures, droughts and demand spikes. A pre-registered experiment of ${fmt(runsTotal)} simulated days tested ` +
-  `${w(ev.hypotheses.length)} hypotheses; ${held === ev.hypotheses.length ? 'all ' + w(held) + ' held' : w(held) + ' held'}.`;
+  `${w(ev.hypotheses.length)} hypotheses; ${held === ev.hypotheses.length ? 'all ' + w(held) + ' held' : w(held) + ' held'}. ` +
+  `A second one repeated three of them with faulty meters: ` +
+  `${w(DATA.sensor.hypotheses.slice(1).filter(h => h.supported).length)} held and ` +
+  `${w(DATA.sensor.hypotheses.slice(1).filter(h => !h.supported).length)} did not.`;
 const sign = v => (v > 0 ? '+' : v < 0 ? '−' : '±') + Math.abs(v).toFixed(2).replace(/\.?0+$/, '');
 const headline = h => {  // the comparison with the largest effect; H1 (equivalence) reports its largest gap
   const c = h.checks.reduce((m, c) => Math.abs(c.mean) > Math.abs(m.mean) ? c : m);
@@ -444,7 +455,7 @@ $('ev-p').append(`Each hypothesis was written down and committed before the expe
   `). Every policy ran the same ${ev.seeds} randomized days (±${Math.round(ev.settings.demand_noise * 100)}% demand noise, ` +
   `random pipe failures), so each comparison is paired day by day. Bars show the 95% bootstrap interval of the difference; ` +
   `the tick is the mean. A result holds only if its interval clears the rule set in advance.`);
-$('hyps').replaceChildren(...ev.hypotheses.map(h => {
+function hypBox(h) {
   const box = document.createElement('div');
   box.className = 'hyp'; box.id = h.id;
   const h3 = document.createElement('h3');
@@ -476,20 +487,27 @@ $('hyps').replaceChildren(...ev.hypotheses.map(h => {
   });
   box.append(h3, v, p, fig);
   return box;
-}));
+}
+$('hyps').replaceChildren(...ev.hypotheses.map(hypBox));
+const sn = DATA.sensor;
+$('sensor-p').textContent = `A second pre-registered experiment gave every district a meter that reads its demand off by up to ` +
+  `±${Math.round(sn.sensor_error * 100)}%. Agents act on the reading; results are scored against the true demand, and water ` +
+  `sent beyond it counts as wasted. Same ${sn.seeds} randomized days, rationing off.`;
+$('sensor-hyps').replaceChildren(...sn.hypotheses.map(hypBox));
 
 /* ---------- limits and footer ---------- */
 const LIM = [
   'The city is synthetic and the water units are abstract. There is no pressure, hydraulics or pipe physics: a pipe either carries up to its capacity or is broken.',
   'The playback is one scripted day chosen to be readable. The evidence comes from 100 randomized days, and some effects seen in single scripted days were much smaller there.',
   'Each run lasts 24 hours, so water a policy saves for tomorrow counts for nothing. That undervalues rationing.',
-  'Agents see demand exactly. Real systems estimate it from noisy sensors.',
+  'Meter error is modelled as unbiased random noise only. Real meters also drift, lag and drop out.',
   'Greedy allocation can miss the best allocation in some networks; this is recorded as a known failing test rather than hidden.'];
 $('lim').replaceChildren(...LIM.map(t => Object.assign(document.createElement('li'), {textContent: t})));
 const meta = DATA.meta || {tests: {passed: 0, run: 0}, generated: ''};
 $('foot').innerHTML = '';
 $('foot').append(`Generated from the simulation engine on ${meta.generated}; ${meta.tests.passed} of ${meta.tests.run} automated tests passing. Read the `,
-  Object.assign(document.createElement('a'), {href: 'results/main_experiment.md', textContent: 'full experiment report'}), ', the ',
+  Object.assign(document.createElement('a'), {href: 'results/main_experiment.md', textContent: 'main experiment report'}), ', the ',
+  Object.assign(document.createElement('a'), {href: 'results/sensor_experiment.md', textContent: 'sensor experiment report'}), ', the ',
   Object.assign(document.createElement('a'), {href: 'DEVELOPMENT_LOG.md', textContent: 'development log'}), ', or the ',
   Object.assign(document.createElement('a'), {href: 'https://github.com/azizdaim/AquaGrid-AI', textContent: 'source on GitHub'}), '.');
 

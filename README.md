@@ -143,6 +143,7 @@ Run 24 simulated hours (1-72 with `--hours`), with a seed for reproducible rando
 python3 demo.py --scenario pipe_failure
 python3 demo.py --scenario drought --hours 48 --seed 7
 python3 demo.py --all
+python3 demo.py --compare --sensor-error 0.2   # meters off by up to ±20%
 ```
 
 Each hour: scripted/random pipe failures and repairs apply, demand follows a daily pattern
@@ -194,6 +195,25 @@ Exploratory findings (not claims): rationing makes combined's longest shortfall 
 longer, because the shortage is spread out. Several single-seed illustrations from earlier
 milestones were much larger than the 100-seed effects; see the
 [full report](results/main_experiment.md). Rerun with `python3 experiment.py` (about 2 minutes).
+
+### Sensor experiment: faulty meters (pre-registered)
+
+Every district's meter reads its demand off by up to ±20%; agents act on the reading and
+results are scored against the true demand (water sent beyond it is wasted). 4 policies x 5
+scenarios x meter error {0, 0.2} x 100 seeds = 4,000 paired runs, rationing off.
+
+| | Hypothesis | Result |
+|---|---|---|
+| S1 | Faulty meters cost `coordinated` water served | **Supported** in all 5 scenarios: -1.3 to -3.8 points |
+| S2 | `decentralized` still matches `coordinated` within 1 point | **Supported**; largest gap 0.15 points |
+| S3 | `lifeline` still has fewer below-min hours than `coordinated` | **Not supported, reversed**: drought +1.85 [+1.38, +2.35], combined +4.71 [+4.09, +5.34] |
+| S4 | `coordinated` still gives the hospital more than `static` | **Supported**: pipe_failure +25.9, combined +30.6 points |
+
+Exploratory check (not a claim): lifeline stops at half of what the meter *reads*, so an
+under-reading meter leaves a district just below its true half. In combined, 28% of
+lifeline's below-min hours were hours where it met the reading's half; for coordinated, 8%.
+A lifeline with a safety margin would need its own test. See the
+[sensor report](results/sensor_experiment.md); rerun with `python3 experiment.py --sensor`.
 
 ## 🛠️ Technology
 
@@ -259,12 +279,12 @@ The suite covers routing, allocation, conservation of water, state separation an
 - [x] District minimums: the `lifeline` policy
 - [x] Pre-registered repeated-seed experiment (100 seeds, paired, bootstrap intervals)
 - [x] Offline viewer redesigned on the hourly simulation, with the experiment evidence
-- [ ] Model uncertain sensor observations
+- [x] Faulty meter readings and a pre-registered sensor experiment
 - [ ] Expand evaluation, testing, and deployment
 
 ## 🔬 Scope and limitations
 
-AquaGrid AI is an **experimental software simulation**, not a real-world utility control system. Water quantities are abstract units per allocation cycle. The simulation steps hourly with reservoir depletion and refill, but does not model hydraulic pressure, travel time through pipes, or sensor uncertainty. Its allocation policy is not claimed to be globally optimal.
+AquaGrid AI is an **experimental software simulation**, not a real-world utility control system. Water quantities are abstract units per allocation cycle. The simulation steps hourly with reservoir depletion and refill, but does not model hydraulic pressure or travel time through pipes. Meter error is unbiased random noise only (no drift, lag or dropouts). Its allocation policy is not claimed to be globally optimal.
 
 This project is being developed as part of computer science study, with a focus on AI reasoning, simulation, and software engineering. The initial prototype was developed with AI assistance; subsequent contributions and evaluations should be documented transparently.
 
