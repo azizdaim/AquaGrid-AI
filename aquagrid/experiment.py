@@ -1,0 +1,87 @@
+"""The pre-registered main experiment (see EXPERIMENT.md): runs, metrics, paired differences.
+
+One row per run. Comparisons are paired by seed, because at a given seed every
+policy faces the same demand noise and the same pipe failures.
+"""
+from typing import Dict, List, Optional, Sequence, Tuple
+
+from .metrics import bootstrap_ci, longest_shortfall_hours, negotiation_stats
+from .simulator import run_simulation
+
+SETTINGS = {'hours': 24, 'demand_noise': 0.1, 'failure_rate': 0.02, 'repair_hours': 8}
+METRICS = ['served_pct', 'hospital_pct', 'worst_hour_pct', 'worst_district_pct',
+           'below_min_hours', 'longest_shortfall', 'mean_jain']
+Condition = Tuple[str, Optional[int]]  # (policy, ration_horizon)
+
+
+def run_one(scenario: str, policy: str, seed: int, ration: Optional[int]) -> dict:
+    history = run_simulation(scenario, seed=seed, policy=policy, ration_horizon=ration,
+                             **SETTINGS)['history']
+    hours = len(history)
+    hourly = [h['metrics'] for h in history]
+    critical = [d for h in history for d in h['districts'] if d['critical']]
+    stats = [negotiation_stats(h['decision_log']) for h in history]
+    negotiates = policy == 'decentralized'
+    return {
+        'scenario': scenario, 'policy': policy, 'ration': ration, 'seed': seed,
+        'served_pct': 100 * sum(m['delivered'] for m in hourly) / sum(m['total_demand'] for m in hourly),
+        'hospital_pct': 100 * sum(d['delivered'] for d in critical) / sum(d['demand'] for d in critical),
+        'worst_hour_pct': min(m['satisfaction_pct'] for m in hourly),
+        'worst_district_pct': min(m['min_district_satisfaction_pct'] for m in hourly),
+        'below_min_hours': sum(m['districts_below_minimum'] for m in hourly),
+        'longest_shortfall': longest_shortfall_hours([m['satisfaction_pct'] for m in hourly]),
+        'mean_jain': sum(m['fairness_jain'] for m in hourly) / hours,
+        'messages_per_hour': (sum(s['announcements'] + s['bids'] + s['awards'] for s in stats)
+                              / hours if negotiates else None),
+        'failed_per_hour': sum(s['failed'] for s in stats) / hours if negotiates else None,
+    }
+
+
+def run_all(seeds: Sequence[int], scenarios: Sequence[str], policies: Sequence[str],
+            rations: Sequence[Optional[int]]) -> List[dict]:
+    return [run_one(sc, p, seed, r) for sc in scenarios for p in policies
+            for r in rations for seed in seeds]
+
+
+def paired(rows: List[dict], metric: str, scenario: str, a: Condition, b: Condition) -> List[float]:
+    """Per-seed differences a - b for one metric in one scenario, in seed order."""
+    index: Dict[tuple, float] = {(r['scenario'], r['policy'], r['ration'], r['seed']): r[metric]
+                                 for r in rows}
+    seeds = sorted({r['seed'] for r in rows})
+    return [index[(scenario, *a, s)] - index[(scenario, *b, s)] for s in seeds]
+
+
+ALL = ['normal', 'pipe_failure', 'drought', 'demand_spike', 'combined']
+COORD, DECENT, LIFE = ('coordinated', None), ('decentralized', None), ('lifeline', None)
+# (id, claim, [(scenario, metric, a, b, rule)]); rules exactly as in EXPERIMENT.md
+HYPOTHESES = [
+    ('H1', 'decentralized matches coordinated within 1 point',
+     [(s, m, DECENT, COORD, 'within_1') for s in ALL
+      for m in ('served_pct', 'hospital_pct', 'worst_hour_pct')]),
+    ('H2', 'lifeline has fewer below-min hours than coordinated',
+     [(s, 'below_min_hours', LIFE, COORD, 'below_0') for s in ('drought', 'combined')]),
+    ('H3', 'rationing improves the worst hour and costs served',
+     [(s, m, ('coordinated', 12), COORD, rule) for s in ('drought', 'combined')
+      for m, rule in (('worst_hour_pct', 'above_0'), ('served_pct', 'below_0'))]),
+    ('H4', 'coordinated gives the hospital more than static',
+     [(s, 'hospital_pct', COORD, ('static', None), 'above_0') for s in ('pipe_failure', 'combined')]),
+]
+RULES = {'within_1': lambda lo, hi: -1 <= lo and hi <= 1,
+         'below_0': lambda lo, hi: hi < 0,
+         'above_0': lambda lo, hi: lo > 0}
+
+
+def evaluate(rows: List[dict], hypotheses=HYPOTHESES) -> List[dict]:
+    """Each hypothesis with every check's mean difference, interval and pass/fail."""
+    results = []
+    for hid, claim, checks in hypotheses:
+        out = []
+        for scenario, metric, a, b, rule in checks:
+            diffs = paired(rows, metric, scenario, a, b)
+            low, high = bootstrap_ci(diffs)
+            out.append({'scenario': scenario, 'metric': metric, 'a': a, 'b': b, 'rule': rule,
+                        'mean': sum(diffs) / len(diffs), 'low': low, 'high': high,
+                        'passed': RULES[rule](low, high)})
+        results.append({'id': hid, 'claim': claim, 'checks': out,
+                        'supported': all(c['passed'] for c in out)})
+    return results

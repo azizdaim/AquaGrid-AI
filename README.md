@@ -188,6 +188,27 @@ python3 export_demo.py
 
 ## 🧪 Simulation results
 
+### Main experiment (pre-registered)
+
+The plan in [EXPERIMENT.md](EXPERIMENT.md) was committed before the experiment code existed.
+5 policies x 5 scenarios x rationing on/off x 100 seeds = 5,000 runs of 24 hours, with ±10%
+demand noise and random pipe failures (2% per pipe per hour, 8-hour repairs). Each comparison
+is paired by seed and given as the mean difference with a 95% bootstrap interval.
+
+| | Hypothesis | Result |
+|---|---|---|
+| H1 | `decentralized` matches `coordinated` within 1 point (served, hospital, worst hour) | **Supported** in all 5 scenarios; largest gap 0.22 points. The cost is about 160-220 messages and up to 3 failed contracts per hour. |
+| H2 | `lifeline` has fewer below-min hours than `coordinated` | **Supported**: drought -0.96 [-1.33, -0.65], combined -3.25 [-3.79, -2.73] district-hours per day |
+| H3 | Rationing (H=12) improves the worst hour and costs served | **Supported**: worst hour drought +1.9, combined +6.6 points; served -2.1 and -3.0 points |
+| H4 | `coordinated` gives the hospital more than `static` | **Supported**: pipe_failure +26.2, combined +31.1 points |
+
+Exploratory findings (not claims): rationing makes combined's longest shortfall 3.8 hours
+longer, because the shortage is spread out. Several single-seed illustrations from earlier
+milestones were much larger than the 100-seed effects; see the
+[full report](results/main_experiment.md). Rerun with `python3 experiment.py` (about 2 minutes).
+
+### Single-step snapshot
+
 Five deterministic scenarios illustrate how resource constraints and disruptions affect service levels.
 
 | Scenario | Total demand satisfied | Hospital demand satisfied |
@@ -229,6 +250,9 @@ AquaGrid-AI/
 ├── app.py                 # Streamlit dashboard
 ├── demo.py                # Command-line interface
 ├── export_demo.py         # Offline scenario exporter (runs engine + tests)
+├── experiment.py          # Main experiment: writes results/main_experiment.md
+├── EXPERIMENT.md          # Pre-registered experiment plan
+├── results/               # Experiment report (the per-run CSV is not committed)
 ├── demo_template.html     # Layout for the offline viewer
 ├── AquaGrid_Demo.html     # Offline interactive viewer
 ├── preview.png            # Network visualization
@@ -260,7 +284,7 @@ The suite covers routing, allocation, conservation of water, state separation an
 - [x] Decentralized allocation by Contract Net negotiation
 - [x] Reservoir rationing over a demand forecast
 - [x] District minimums: the `lifeline` policy
-- [ ] Repeated-seed experimental comparison of policies and rationing
+- [x] Pre-registered repeated-seed experiment (100 seeds, paired, bootstrap intervals)
 - [ ] Dashboard redesign on the hourly simulation
 - [ ] Model uncertain sensor observations
 - [ ] Expand evaluation, testing, and deployment

@@ -1,0 +1,93 @@
+"""Tests for the experiment framework (Milestone 8).
+
+They use tiny runs only and check the machinery, never the results.
+"""
+import unittest
+
+from aquagrid.experiment import evaluate, paired, run_all
+from aquagrid.metrics import bootstrap_ci, longest_shortfall_hours, negotiation_stats
+from aquagrid.model import Node, Pipe, WaterNetwork
+from aquagrid.policies import POLICIES
+from aquagrid.state import CityState
+
+
+class BootstrapTests(unittest.TestCase):
+    def test_constant_data_gives_a_point_interval(self):
+        self.assertEqual(bootstrap_ci([3.0] * 20), (3.0, 3.0))
+
+    def test_same_seed_same_interval_and_it_contains_the_mean(self):
+        data = [0, 0, 0, 1, 0, 5, 0, 2, 0, 9, 0, 0, 3, 0, 1]
+        low, high = bootstrap_ci(data, seed=7)
+        self.assertEqual((low, high), bootstrap_ci(data, seed=7))
+        self.assertLessEqual(low, sum(data) / len(data))
+        self.assertGreaterEqual(high, sum(data) / len(data))
+        self.assertLess(low, high)
+
+
+class LongestShortfallTests(unittest.TestCase):
+    def test_hand_worked_example(self):
+        self.assertEqual(longest_shortfall_hours([100, 90, 94, 99, 80, 70, 60]), 3)
+
+    def test_edges(self):
+        self.assertEqual(longest_shortfall_hours([100, 95, 99]), 0)  # 95 is not below 95
+        self.assertEqual(longest_shortfall_hours([10, 20]), 2)
+        self.assertEqual(longest_shortfall_hours([]), 0)
+
+
+class NegotiationStatsTests(unittest.TestCase):
+    def test_counts_match_the_contract_failure_city(self):
+        # Same city as the M5 contract-failure test: round 1 has 2 announcements,
+        # 2 bids, 2 awards, 1 failed; round 2 has B's announcement and no route left.
+        nodes = [Node('R', 'R', 'reservoir', 0, 0, supply=100),
+                 Node('J', 'J', 'junction', 10, 0),
+                 Node('A', 'A', 'district', 20, 10, demand=20, priority=1),
+                 Node('B', 'B', 'district', 20, -10, demand=20, priority=1)]
+        network = WaterNetwork(nodes, [Pipe('R', 'J', 20, 1), Pipe('J', 'A', 100, 1),
+                                       Pipe('J', 'B', 100, 1)])
+        _, log = POLICIES['decentralized'](CityState.initial(network))
+        self.assertEqual(negotiation_stats(log),
+                         {'rounds': 2, 'announcements': 3, 'bids': 2, 'awards': 2, 'failed': 1})
+
+    def test_centralized_logs_have_no_negotiation(self):
+        self.assertEqual(negotiation_stats(['Coordinator assigned 20 units'])['rounds'], 0)
+
+
+class ExperimentTests(unittest.TestCase):
+    def tiny(self):
+        return run_all(seeds=[0, 1], scenarios=['combined'],
+                       policies=['coordinated', 'lifeline'], rations=[None])
+
+    def test_tiny_run_is_reproducible(self):
+        rows = self.tiny()
+        self.assertEqual(len(rows), 4)
+        self.assertEqual(rows, self.tiny())
+
+    def test_paired_differences_are_seed_by_seed(self):
+        rows = self.tiny()
+        by = {(r['policy'], r['seed']): r['below_min_hours'] for r in rows}
+        diffs = paired(rows, 'below_min_hours', 'combined',
+                       ('lifeline', None), ('coordinated', None))
+        self.assertEqual(diffs, [by['lifeline', s] - by['coordinated', s] for s in (0, 1)])
+
+
+class VerdictTests(unittest.TestCase):
+    def rows(self, gap):
+        """Synthetic: coordinated's hospital % is `gap` points above static's on every seed."""
+        return [{'scenario': 'x', 'policy': p, 'ration': None, 'seed': s,
+                 'hospital_pct': 50 + s + (gap if p == 'coordinated' else 0)}
+                for p in ('coordinated', 'static') for s in range(10)]
+
+    def hypothesis(self, rule):
+        return [('T', 'test', [('x', 'hospital_pct', ('coordinated', None),
+                                ('static', None), rule)])]
+
+    def test_rules(self):
+        self.assertTrue(evaluate(self.rows(5), self.hypothesis('above_0'))[0]['supported'])
+        self.assertFalse(evaluate(self.rows(0), self.hypothesis('above_0'))[0]['supported'])
+        self.assertTrue(evaluate(self.rows(0.5), self.hypothesis('within_1'))[0]['supported'])
+        self.assertFalse(evaluate(self.rows(1.5), self.hypothesis('within_1'))[0]['supported'])
+        self.assertTrue(evaluate(self.rows(-2), self.hypothesis('below_0'))[0]['supported'])
+
+
+if __name__ == '__main__':
+    unittest.main()

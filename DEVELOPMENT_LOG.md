@@ -193,3 +193,38 @@ existed. The four existing policies give identical output in all 20 scenario x p
 units for five districts after the hospital's single pipe (110) gives about 120 each, so Central
 (demand 419) gets 28.6% while University (273) gets 49.8%. Equal percentages would give each
 about 36%. A candidate for M8, not changed here.
+
+## Milestone 8: Pre-registered main experiment (2026-12-16)
+
+Design settled in a grilling session (12 decisions). `EXPERIMENT.md` was committed alone
+(2668e4e) before any experiment code, then the framework was built test-first.
+
+- 5 policies x 5 scenarios x rationing {off, 12} x seeds 0-99, 24 h each, demand noise 0.1,
+  failure rate 0.02, repairs 8 h. A seed gives every policy the same events (checked), so
+  comparisons are paired by seed. 95% percentile bootstrap, 10,000 resamples, seed 12345.
+- H1 uses an equivalence margin (±1 point): an interval that merely includes 0 is not
+  evidence of no difference.
+
+**Verified:** 74 tests run, 73 pass, 1 expected failure. All new tests failed before the code
+existed. HTML snapshot data identical. Full run: 5,000 runs in about 1 minute 42 seconds.
+
+**Disclosure:** a 10-seed `--quick` check of the report format showed its verdicts in the
+headings (H1 and H4 supported, H2 and H3 not). Nothing was changed in response; the plan was
+already committed.
+
+**Results (100 seeds):** all four primary hypotheses supported.
+- H1: decentralized within ±1 point of coordinated on served, hospital and worst hour in
+  every scenario (largest mean gap 0.22). Normal served is detectably lower (-0.07 [-0.11, -0.03])
+  but far inside the margin: statistically detectable is not the same as meaningful.
+- H2: lifeline below-min hours drought -0.96, combined -3.25 per day.
+- H3: rationing worst hour drought +1.89 [+0.51, +3.33], combined +6.62; served -2.10, -2.97.
+- H4: coordinated hospital +26.15 (pipe_failure), +31.10 (combined) over static.
+- H2 and H3 were not supported at 10 seeds and are at 100: wider intervals with fewer seeds.
+
+**Exploratory, and corrections to earlier single-seed illustrations:**
+- Drought worst-hour gain from rationing is +1.9 points, not +13.5 (M6, seed 0, no noise).
+  Random failures now cause many of the worst hours, which rationing cannot fix.
+- Rationing + lifeline in combined averages 23.4 below-min hours (coordinated 30.0), not 0 (M7).
+- Lifeline's worst-district cost in demand_spike is not detectable (+0.07 [-0.13, +0.30]).
+- Rationing lengthens combined's longest shortfall by 3.8 hours [+3.4, +4.2].
+- Decentralized: 162-223 messages and 0.6-2.9 failed contracts per hour.

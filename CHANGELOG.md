@@ -5,6 +5,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 ## [Unreleased]
 
 ### Added
+- `EXPERIMENT.md` (pre-registered plan), `aquagrid/experiment.py` and `experiment.py`: the
+  main experiment, 5,000 paired runs with bootstrap intervals, written to `results/main_experiment.md`.
+- `bootstrap_ci`, `longest_shortfall_hours` and `negotiation_stats` in `aquagrid/metrics.py`.
 - `lifeline` policy: critical districts in full, then every district to its minimum
   (`DistrictAgent.minimum()`, half of demand rounded up) in turns, then extras by priority.
 - `districts_below_minimum` in hourly records and a `below min` column in `demo.py --compare`.

@@ -3,7 +3,9 @@
 Every function here is pure: it takes plain values in and returns a number,
 so the same metric can score any allocation policy we add later.
 """
-from typing import Dict, List, Optional, Sequence
+import random
+import re
+from typing import Dict, List, Optional, Sequence, Tuple
 
 
 def jain_index(values: Sequence[float]) -> float:
@@ -43,3 +45,43 @@ def unmet_critical_units(districts: List[Dict]) -> int:
     unmet (unlike a percentage, which would be 0/0 and is therefore None).
     """
     return sum(max(0, d['demand'] - d['delivered']) for d in districts if d['critical'])
+
+
+def longest_shortfall_hours(hourly_pct: Sequence[float], threshold: float = 95) -> int:
+    """Longest run of consecutive hours with served % strictly below `threshold`."""
+    best = run = 0
+    for pct in hourly_pct:
+        run = run + 1 if pct < threshold else 0
+        best = max(best, run)
+    return best
+
+
+_ROUND = re.compile(r'^CNP round \d+: (\d+) announcements, (\d+) bids, (\d+) awards, '
+                    r'(\d+) contracts? failed')
+
+
+def negotiation_stats(decision_log: Sequence[str]) -> Dict[str, int]:
+    """Contract Net totals from the round summary lines of one decision log."""
+    stats = {'rounds': 0, 'announcements': 0, 'bids': 0, 'awards': 0, 'failed': 0}
+    for line in decision_log:
+        match = _ROUND.match(line)
+        if match:
+            stats['rounds'] += 1
+            for key, value in zip(('announcements', 'bids', 'awards', 'failed'), match.groups()):
+                stats[key] += int(value)
+    return stats
+
+
+def bootstrap_ci(values: Sequence[float], resamples: int = 10_000, seed: int = 12345,
+                 level: float = 0.95) -> Tuple[float, float]:
+    """Percentile bootstrap interval for the mean: resample with replacement, keep the middle.
+
+    Makes no bell-curve assumption, which suits skewed data (mostly zeros, a few large).
+    Seeded, so the same data always gives the same interval.
+    """
+    if not values:
+        raise ValueError('Need at least one value')
+    rng, n = random.Random(seed), len(values)
+    means = sorted(sum(rng.choices(values, k=n)) / n for _ in range(resamples))
+    tail = int(resamples * (1 - level) / 2)
+    return means[tail], means[resamples - 1 - tail]
