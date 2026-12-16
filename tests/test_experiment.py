@@ -38,7 +38,7 @@ class NegotiationStatsTests(unittest.TestCase):
     def test_counts_match_the_contract_failure_city(self):
         # Same city as the M5 contract-failure test: round 1 has 2 announcements,
         # 2 bids, 2 awards, 1 failed; round 2 has B's announcement and no route left.
-        nodes = [Node('R', 'R', 'reservoir', 0, 0, supply=100),
+        nodes = [Node('R', 'R', 'reservoir', 0, 0, storage=100),
                  Node('J', 'J', 'junction', 10, 0),
                  Node('A', 'A', 'district', 20, 10, demand=20, priority=1),
                  Node('B', 'B', 'district', 20, -10, demand=20, priority=1)]

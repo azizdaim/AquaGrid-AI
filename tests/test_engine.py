@@ -4,7 +4,7 @@ from aquagrid.model import Node, Pipe, WaterNetwork, make_city
 from aquagrid.agents import (CrisisCoordinatorAgent, DistrictAgent,
                              NetworkAgent, ReservoirAgent)
 from aquagrid.metrics import critical_satisfaction_pct, unmet_critical_units
-from aquagrid.simulator import run_scenario
+from aquagrid.simulator import run_simulation
 from aquagrid.state import CityState
 from aquagrid.scenarios import SCENARIOS
 
@@ -33,37 +33,39 @@ class AquaGridEngineTests(unittest.TestCase):
         self.assertEqual(route, ['R_S', 'J_E', 'D_H'])
 
     def test_normal_demand_is_met(self):
-        s = run_scenario('normal')
-        self.assertEqual(s['metrics']['delivered'], s['metrics']['total_demand'])
-        self.assertEqual(s['metrics']['hospital_satisfaction_pct'], 100.0)
+        # Every district is fully served, except that West's single pipe (220) caps it
+        # below its peak demand (238 at 07:00-08:00, 221 at 18:00-19:00).
+        for h in run_simulation('normal')['history']:
+            for d in h['districts']:
+                cap = 220 if d['id'] == 'D_W' else d['demand']
+                self.assertEqual(d['delivered'], min(d['demand'], cap), (h['hour'], d['id']))
 
     def test_failure_respects_backup_hospital_capacity(self):
-        s = run_scenario('pipe_failure')
-        h = next(d for d in s['districts'] if d['critical'])
-        self.assertLessEqual(h['delivered'], 110)
-        self.assertGreater(h['delivered'], 0)
-        self.assertTrue(any('J_E' in transfer['path'] and
-                            transfer['destination'] == 'D_H'
-                            for transfer in s['transfers']))
+        for h in run_simulation('pipe_failure')['history'][6:14]:  # J_C-D_H broken
+            hospital = next(d for d in h['districts'] if d['critical'])
+            self.assertLessEqual(hospital['delivered'], 110)
+            self.assertGreater(hospital['delivered'], 0)
+            self.assertTrue(any('J_E' in t['path'] and t['destination'] == 'D_H'
+                                for t in h['transfers']))
 
     def test_drought_preserves_critical_supply(self):
-        s = run_scenario('drought')
-        self.assertEqual(s['metrics']['hospital_satisfaction_pct'], 100.0)
-        self.assertGreater(s['metrics']['unmet'], 0)
+        history = run_simulation('drought')['history']
+        self.assertTrue(all(h['metrics']['hospital_satisfaction_pct'] == 100.0 for h in history))
+        self.assertTrue(any(h['metrics']['unmet'] > 0 for h in history))
 
     def test_all_scenarios_conserve_water_and_capacity(self):
         for name in SCENARIOS:
-            with self.subTest(scenario=name):
-                s = run_scenario(name)
-                m = s['metrics']
-                self.assertEqual(m['delivered'] + m['unmet'], m['total_demand'])
-                self.assertEqual(m['delivered'], sum(x['released'] for x in s['reservoirs']))
-                self.assertTrue(all(p['used'] <= p['capacity'] for p in s['pipes']))
-                self.assertTrue(all(d['delivered'] <= d['demand'] for d in s['districts']))
-                self.assertTrue(all(p['used'] == 0 for p in s['pipes'] if not p['active']))
+            for s in run_simulation(name)['history']:
+                with self.subTest(scenario=name, hour=s['hour']):
+                    m = s['metrics']
+                    self.assertEqual(m['delivered'] + m['unmet'], m['total_demand'])
+                    self.assertEqual(m['delivered'], sum(x['released'] for x in s['reservoirs']))
+                    self.assertTrue(all(p['used'] <= p['capacity'] for p in s['pipes']))
+                    self.assertTrue(all(d['delivered'] <= d['demand'] for d in s['districts']))
+                    self.assertTrue(all(p['used'] == 0 for p in s['pipes'] if not p['active']))
 
     def test_deterministic_results(self):
-        self.assertEqual(run_scenario('combined'), run_scenario('combined'))
+        self.assertEqual(run_simulation('combined'), run_simulation('combined'))
 
 
 class StateSeparationTests(unittest.TestCase):
@@ -100,7 +102,7 @@ class RoutingRegressionTests(unittest.TestCase):
     def test_water_never_flows_through_a_district(self):
         # R -- A(district) -- B(district): there is no junction, so no route to B.
         net = WaterNetwork(
-            [Node('R', 'R', 'reservoir', 0, 0, supply=50),
+            [Node('R', 'R', 'reservoir', 0, 0, storage=50),
              Node('A', 'A', 'district', 50, 0, demand=5),
              Node('B', 'B', 'district', 100, 0, demand=5)],
             [Pipe('R', 'A', 50, 1), Pipe('A', 'B', 50, 1)])
@@ -110,13 +112,14 @@ class RoutingRegressionTests(unittest.TestCase):
 
     def test_no_route_found_in_any_scenario_passes_through_endpoints(self):
         for name in SCENARIOS:
-            for t in run_scenario(name)['transfers']:
-                self.assertTrue(all(n.startswith('J_') for n in t['path'][1:-1]), t['path'])
+            for h in run_simulation(name)['history']:
+                for t in h['transfers']:
+                    self.assertTrue(all(n.startswith('J_') for n in t['path'][1:-1]), t['path'])
 
     @unittest.expectedFailure  # Known limit of greedy allocation; should pass once M7 adds LP.
     def test_greedy_can_miss_the_optimal_allocation(self):
         # The hospital's cheap route uses the only pipe District B can reach.
-        nodes = [Node('R', 'R', 'reservoir', 0, 50, supply=100),
+        nodes = [Node('R', 'R', 'reservoir', 0, 50, storage=100),
                  Node('J1', 'J1', 'junction', 50, 50), Node('J2', 'J2', 'junction', 50, 0),
                  Node('H', 'H', 'district', 100, 50, demand=10, priority=10, critical=True),
                  Node('B', 'B', 'district', 100, 100, demand=10, priority=1)]

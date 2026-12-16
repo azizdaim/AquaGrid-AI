@@ -15,7 +15,7 @@ from aquagrid.state import CityState
 
 def city(supply, critical_demand=0):
     """R pipes straight to A (priority 5) and B (priority 1), both demand 100."""
-    nodes = [Node('R', 'R', 'reservoir', 0, 0, supply=supply),
+    nodes = [Node('R', 'R', 'reservoir', 0, 0, storage=supply),
              Node('A', 'A', 'district', 10, 10, demand=100, priority=5),
              Node('B', 'B', 'district', 10, -10, demand=100, priority=1)]
     pipes = [Pipe('R', 'A', 1000, 1), Pipe('R', 'B', 1000, 1)]

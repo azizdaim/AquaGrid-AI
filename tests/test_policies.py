@@ -8,13 +8,13 @@ import unittest
 from aquagrid.model import Node, Pipe, WaterNetwork, make_city
 from aquagrid.policies import POLICIES, fixed_routes
 from aquagrid.scenarios import SCENARIOS
-from aquagrid.simulator import run_scenario, run_simulation
+from aquagrid.simulator import run_simulation
 from aquagrid.state import CityState
 
 
 def two_district_city(a_pipe_capacity=100):
     """R --(cap 40)-- J --> A (priority 5), B (priority 1); both demand 30."""
-    nodes = [Node('R', 'R', 'reservoir', 0, 0, supply=100),
+    nodes = [Node('R', 'R', 'reservoir', 0, 0, storage=100),
              Node('J', 'J', 'junction', 10, 0),
              Node('A', 'A', 'district', 20, 10, demand=30, priority=5),
              Node('B', 'B', 'district', 20, -10, demand=30, priority=1)]
@@ -35,19 +35,18 @@ class EveryPolicyIsCorrectTests(unittest.TestCase):
     def check(self, record):
         assert_correct(self, record)
 
-    def test_snapshot_and_24_hours_for_every_scenario(self):
+    def test_24_hours_for_every_scenario(self):
         for policy in POLICIES:
             for key in SCENARIOS:
                 with self.subTest(policy=policy, scenario=key):
-                    self.check(run_scenario(key, policy=policy))
+                    for record in run_simulation(key, 24, policy=policy)['history']:
+                        self.check(record)
                     result = run_simulation(key, 24, policy=policy, failure_rate=0.05, seed=1)
                     self.assertEqual(result['policy'], policy)
                     for record in result['history']:
                         self.check(record)
 
     def test_unknown_policy_is_rejected(self):
-        with self.assertRaises(ValueError):
-            run_scenario('normal', policy='magic')
         with self.assertRaises(ValueError):
             run_simulation('normal', 24, policy='magic')
 
@@ -65,9 +64,10 @@ class StaticPolicyTests(unittest.TestCase):
     def test_every_transfer_uses_the_districts_fixed_route(self):
         routes = fixed_routes(make_city())
         for key in SCENARIOS:
-            for t in run_scenario(key, policy='static')['transfers']:
-                source, path, _ = routes[t['destination']]
-                self.assertEqual((t['source'], t['path']), (source, path))
+            for h in run_simulation(key, policy='static')['history']:
+                for t in h['transfers']:
+                    source, path, _ = routes[t['destination']]
+                    self.assertEqual((t['source'], t['path']), (source, path))
 
 
 class GreedyPolicyTests(unittest.TestCase):

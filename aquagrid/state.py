@@ -22,11 +22,11 @@ class CityState:
     @classmethod
     def initial(cls, network: WaterNetwork, supply_multiplier: float = 1,
                 demand_multiplier: float = 1) -> 'CityState':
-        """Fresh state from the city's base supply and demand, optionally scaled."""
+        """Fresh state: reservoirs full (storage), base demand, both optionally scaled."""
         nodes = network.nodes.values()
         return cls(
             network=network,
-            reservoir_level={n.id: round(n.supply * supply_multiplier)
+            reservoir_level={n.id: round(n.storage * supply_multiplier)
                              for n in nodes if n.kind == 'reservoir'},
             demand={n.id: round(n.demand * demand_multiplier)
                     for n in nodes if n.kind == 'district'},

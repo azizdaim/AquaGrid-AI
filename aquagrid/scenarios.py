@@ -9,7 +9,6 @@ DEMAND_PATTERN = [
 ]
 
 # failures: (pipe end a, pipe end b, fails at hour, repaired at hour or None = never).
-# The single-step snapshot (run_scenario) treats every listed failure as broken.
 SCENARIOS = {
     'normal': {
         'label': 'Normal Operations',

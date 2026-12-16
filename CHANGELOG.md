@@ -49,6 +49,9 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
   `None` when there are none, instead of reading only the first one or crashing.
 
 ### Removed
+- The single-step snapshot (`run_scenario`) and `Node.supply`: the hourly simulation is the only
+  engine, and `CityState.initial` starts reservoirs full from `storage`.
+- The Streamlit app (`app.py`) and `requirements.txt`: the project now uses only the standard library.
 - Committed `outputs/*.json` (generated; the HTML demo embeds the same data). `export_demo.py`
   no longer writes them; `demo.py --json PATH` still exports a scenario on demand.
 - `MILESTONE_NOTES.md` and `AquaGrid_Milestone_1_Brief.pdf` (stale Milestone 1 notes, superseded

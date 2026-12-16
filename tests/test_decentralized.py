@@ -72,8 +72,8 @@ class AwardTests(unittest.TestCase):
 
 class HandCheckableCityTests(unittest.TestCase):
     def test_takes_the_cheap_small_reservoir_then_tops_up(self):
-        nodes = [Node('CHEAP', 'C', 'reservoir', 0, 0, supply=10),
-                 Node('BIG', 'B', 'reservoir', 0, 0, supply=100),
+        nodes = [Node('CHEAP', 'C', 'reservoir', 0, 0, storage=10),
+                 Node('BIG', 'B', 'reservoir', 0, 0, storage=100),
                  Node('D', 'D', 'district', 1, 0, demand=30, priority=10, critical=True)]
         network = WaterNetwork(nodes, [Pipe('CHEAP', 'D', 100, 1), Pipe('BIG', 'D', 100, 5)])
         state = CityState.initial(network)
@@ -86,7 +86,7 @@ class ContractFailureTests(unittest.TestCase):
     def test_second_award_on_a_full_pipe_fails_and_is_logged(self):
         # R --(cap 20)-- J --> A, B. The reservoir bids 20 to each: both bids
         # see the same 20 free units, because no one has used them yet.
-        nodes = [Node('R', 'R', 'reservoir', 0, 0, supply=100),
+        nodes = [Node('R', 'R', 'reservoir', 0, 0, storage=100),
                  Node('J', 'J', 'junction', 10, 0),
                  Node('A', 'A', 'district', 20, 10, demand=20, priority=1),
                  Node('B', 'B', 'district', 20, -10, demand=20, priority=1)]

@@ -21,8 +21,6 @@ class Node:
     demand: int = 0
     priority: int = 0
     critical: bool = False
-    # shortcut: supply is the single-step snapshot's release; remove in M8 when the dashboard uses run_simulation.
-    supply: int = 0
     storage: int = 0  # reservoir: maximum stock, also the starting level (units)
     inflow: int = 0   # reservoir: water arriving per hour (units/hour)
 
@@ -74,10 +72,8 @@ class WaterNetwork:
 
 def make_city() -> WaterNetwork:
     nodes = [
-        Node('R_N', 'North Reservoir', 'reservoir', 9, 82, supply=770,
-             storage=7700, inflow=640),
-        Node('R_S', 'South Reservoir', 'reservoir', 10, 18, supply=550,
-             storage=5500, inflow=460),
+        Node('R_N', 'North Reservoir', 'reservoir', 9, 82, storage=7700, inflow=640),
+        Node('R_S', 'South Reservoir', 'reservoir', 10, 18, storage=5500, inflow=460),
         Node('J_W', 'West Junction', 'junction', 35, 80),
         Node('J_C', 'Central Junction', 'junction', 45, 48),
         Node('J_E', 'East Junction', 'junction', 35, 15),

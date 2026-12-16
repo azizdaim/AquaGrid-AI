@@ -1,8 +1,4 @@
-"""Allocation engine: a single-step snapshot and an hour-by-hour simulation.
-
-Both share allocate_hour() and summarize(), so there is one copy of the
-allocation logic and one output format.
-"""
+"""Allocation engine: the hour-by-hour simulation, the one way to run the city."""
 import random
 from typing import Dict, List, Optional
 
@@ -99,24 +95,12 @@ def summarize(key: str, state: CityState, initial_level: Dict[str, int],
         'transfers': transfers,
         'decision_log': decision_log,
         'limitations': [
-            'One allocation timestep only; no pressure, time-delay or fluid dynamics.',
+            'Hourly steps; no pressure, time-delay or fluid dynamics.',
             'Synthetic graph and water units, not real city infrastructure data.',
             'Priority-first round-robin is a heuristic, not an optimal policy.',
-            'No probabilistic sensor model or rigorous baseline comparison yet.',
+            'No probabilistic sensor model; demand is observed exactly.',
         ],
     }
-
-
-def run_scenario(key: str = 'normal', policy: str = 'coordinated') -> dict:
-    """Single-step snapshot: every scripted failure is active, supply = Node.supply."""
-    spec = get_spec(key)
-    get_policy(policy)  # fail fast on an unknown name
-    network = make_city()
-    state = CityState.initial(network, spec['supply_multiplier'], spec['demand_multiplier'])
-    for a, b, *_ in spec['failures']:
-        state.failed.add(scenario_pipe(network, key, a, b))
-    initial_level = dict(state.reservoir_level)
-    return summarize(key, state, initial_level, *allocate_hour(state, policy))
 
 
 def run_simulation(key: str = 'normal', hours: int = 24, seed: int = 0,
@@ -147,8 +131,7 @@ def run_simulation(key: str = 'normal', hours: int = 24, seed: int = 0,
     reservoirs = [n for n in network.nodes.values() if n.kind == 'reservoir']
     storage = {n.id: round(n.storage * m) for n in reservoirs}
     inflow = {n.id: round(n.inflow * m) for n in reservoirs}
-    state = CityState.initial(network, demand_multiplier=spec['demand_multiplier'])
-    state.reservoir_level = dict(storage)  # start full
+    state = CityState.initial(network, m, spec['demand_multiplier'])  # reservoirs start full
     scripted = [(scenario_pipe(network, key, a, b), start, end)
                 for a, b, start, end in spec['failures']]
     repair_at = {}  # pipe -> hour it is repaired (None = never)

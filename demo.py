@@ -2,29 +2,8 @@
 import argparse
 import json
 from pathlib import Path
-from aquagrid import SCENARIOS, run_scenario, run_simulation
+from aquagrid import SCENARIOS, run_simulation
 from aquagrid.policies import POLICIES
-
-
-def print_summary(result):
-    m = result['metrics']
-    print('\n' + '=' * 65)
-    print(f"AQUAGRID AI  |  {result['scenario'].upper()}")
-    print('=' * 65)
-    print(result['description'])
-    print(f"Water supplied: {m['delivered']}/{m['total_demand']} units "
-          f"({m['satisfaction_pct']}%)")
-    print(f"Hospital coverage: {m['hospital_satisfaction_pct']}%  |  "
-          f"Failed pipes: {m['failed_pipes']}")
-    print(f"{'District':<18} {'Demand':>9} {'Received':>10} {'Coverage':>10}")
-    print('-' * 52)
-    for d in result['districts']:
-        print(f"{d['label']:<18} {d['demand']:>9} {d['delivered']:>10} "
-              f"{d['satisfaction_pct']:>9}%")
-    print('\nAgent decisions (first 5 transfers):')
-    for line in result['decision_log'][1:6]:
-        print(' -', line)
-    print('\nPrototype: synthetic, single-step simulation; not real-world water control.')
 
 
 def print_hourly(result):
@@ -71,28 +50,25 @@ def print_comparison(ration=None):
 
 
 def main():
-    parser = argparse.ArgumentParser(description='AquaGrid AI milestone prototype')
+    parser = argparse.ArgumentParser(description='AquaGrid AI hour-by-hour simulation')
     parser.add_argument('--scenario', choices=list(SCENARIOS), default='normal')
     parser.add_argument('--all', action='store_true', help='Run all 5 scenarios')
     parser.add_argument('--json', type=Path, help='Export JSON (single scenario only)')
-    parser.add_argument('--hours', type=int, help='Run the hourly simulation (1-72 hours)')
-    parser.add_argument('--seed', type=int, default=0, help='Random seed (hourly mode)')
+    parser.add_argument('--hours', type=int, default=24, help='Hours to simulate (1-72)')
+    parser.add_argument('--seed', type=int, default=0, help='Random seed')
     parser.add_argument('--policy', choices=list(POLICIES), default='coordinated')
     parser.add_argument('--ration', type=int, metavar='H',
-                        help='Hourly/compare mode: reservoirs ration over an H-hour forecast')
+                        help='Reservoirs ration over an H-hour forecast')
     parser.add_argument('--compare', action='store_true',
                         help='Compare all policies on every scenario (24 h, seed 0)')
     args = parser.parse_args()
     if args.compare:
         return print_comparison(args.ration)
     keys = SCENARIOS if args.all else [args.scenario]
-    if args.hours:
-        results = {k: run_simulation(k, args.hours, args.seed, policy=args.policy,
-                                     ration_horizon=args.ration) for k in keys}
-    else:
-        results = {k: run_scenario(k, args.policy) for k in keys}
+    results = {k: run_simulation(k, args.hours, args.seed, policy=args.policy,
+                                 ration_horizon=args.ration) for k in keys}
     for result in results.values():
-        (print_hourly if args.hours else print_summary)(result)
+        print_hourly(result)
     if args.json:
         args.json.parent.mkdir(parents=True, exist_ok=True)
         args.json.write_text(json.dumps(next(iter(results.values())), indent=2), encoding='utf-8')

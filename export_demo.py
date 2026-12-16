@@ -2,7 +2,7 @@
 
 Runs every scenario through the Python engine, runs the unit-test suite, and injects
 both into demo_template.html. The HTML replays these precomputed results; for a live
-engine use `python3 demo.py` or `streamlit run app.py`.
+engine use `python3 demo.py`.
 
     python3 export_demo.py
 """
@@ -12,7 +12,7 @@ import unittest
 from datetime import date
 from pathlib import Path
 
-from aquagrid import SCENARIOS, run_scenario
+from aquagrid import SCENARIOS, run_simulation
 
 ROOT = Path(__file__).parent
 
@@ -27,7 +27,8 @@ def run_tests() -> dict:
 
 
 def main() -> None:
-    snapshots = {k: run_scenario(k) for k in SCENARIOS}
+    # shortcut: the old page shows one hour (08:00, morning peak) until M9's new page replaces it.
+    snapshots = {k: run_simulation(k)['history'][8] for k in SCENARIOS}
 
     tests = run_tests()
     meta = {

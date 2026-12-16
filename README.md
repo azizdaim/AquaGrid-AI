@@ -8,7 +8,6 @@
 ![AquaGrid network simulation](preview.png)
 
 [![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
-[![Streamlit](https://img.shields.io/badge/Streamlit-Dashboard-FF4B4B?logo=streamlit&logoColor=white)](https://streamlit.io/)
 ![Status](https://img.shields.io/badge/Status-Active%20Development-16A6A1)
 ![Version](https://img.shields.io/badge/Version-0.1.0-23395B)
 
@@ -126,7 +125,7 @@ the run ends is shown as "left at end" but is not valued, so short runs undersel
 
 ### Requirements
 
-- Python **3.10+** recommended for the optional dashboard
+- Python **3.10+**, standard library only: nothing to install
 - A modern browser for the offline viewer
 
 Clone the repository:
@@ -136,32 +135,14 @@ git clone https://github.com/azizdaim/AquaGrid-AI.git
 cd AquaGrid-AI
 ```
 
-### Option A: Interactive dashboard
+### Command-line simulation
 
-Install dependencies and launch the live Python-backed Streamlit app:
-
-```bash
-python3 -m pip install -r requirements.txt
-python3 -m streamlit run app.py
-```
-
-### Option B: Command-line simulation
-
-The core simulation uses the Python standard library:
+Run 24 simulated hours (1-72 with `--hours`), with a seed for reproducible randomness:
 
 ```bash
-python3 demo.py --scenario normal
 python3 demo.py --scenario pipe_failure
-python3 demo.py --scenario drought
-python3 demo.py --scenario combined
-python3 demo.py --all
-```
-
-Run the **hour-by-hour simulation** (1–72 hours) with a seed for reproducible randomness:
-
-```bash
-python3 demo.py --scenario pipe_failure --hours 24
 python3 demo.py --scenario drought --hours 48 --seed 7
+python3 demo.py --all
 ```
 
 Each hour: scripted/random pipe failures and repairs apply, demand follows a daily pattern
@@ -170,17 +151,10 @@ and reservoirs refill by their hourly inflow (excess spills). Reservoir storage,
 the demand pattern are synthetic numbers chosen to be internally consistent: in normal
 operation, inflow equals average demand.
 
-### Option C: Offline scenario explorer
+### Offline viewer
 
-Open **`AquaGrid_Demo.html`** in a browser (no install or internet connection needed). It replays **precomputed** engine output step by step:
-
-- animated playback of every coordinator dispatch on the network map (play / pause / scrub / speed)
-- click a district to inspect the A* routes used to supply it; hover pipes and nodes for loads and capacities
-- auto-generated findings, a live decision log, and a cross-scenario comparison chart
-- keyboard shortcuts: `1`–`5` scenario, `Space` play/pause, `←`/`→` step, `R` replay
-- deep links, e.g. `AquaGrid_Demo.html#pipe_failure`
-
-It is not a live Python execution environment. The page layout lives in `demo_template.html`; to regenerate the scenario data, re-run the tests and rebuild the HTML:
+Open **`AquaGrid_Demo.html`** in a browser (no install or internet connection needed). It
+replays precomputed engine output; regenerate it with:
 
 ```bash
 python3 export_demo.py
@@ -207,22 +181,6 @@ longer, because the shortage is spread out. Several single-seed illustrations fr
 milestones were much larger than the 100-seed effects; see the
 [full report](results/main_experiment.md). Rerun with `python3 experiment.py` (about 2 minutes).
 
-### Single-step snapshot
-
-Five deterministic scenarios illustrate how resource constraints and disruptions affect service levels.
-
-| Scenario | Total demand satisfied | Hospital demand satisfied |
-|---|---:|---:|
-| Normal operation | **100%** | 100% |
-| Hospital pipeline failure | **93.6%** | 61.1% |
-| Supply reduced to 65% | **78.0%** | 100% |
-| Demand increased by 40% | **85.7%** | 100% |
-| Combined crisis | **55.7%** | 43.7% |
-
-**Example:** When the hospital's primary pipeline fails, the routing agent finds an alternate path, but its limited throughput prevents full hospital coverage. The system models the constraint instead of assuming rerouting can restore unlimited supply.
-
-These are results from a **synthetic, single-step simulation**. They do not establish superiority over other allocation algorithms; comparative baselines are planned.
-
 ## 🛠️ Technology
 
 | Area | Tools / methods |
@@ -230,7 +188,6 @@ These are results from a **synthetic, single-step simulation**. They do not esta
 | Simulation engine | Python |
 | Pathfinding | A* search |
 | Allocation | Priority-based and round-robin heuristics |
-| Interactive dashboard | Streamlit, Plotly |
 | Offline visualization | HTML |
 | Testing | Python `unittest` |
 
@@ -247,7 +204,6 @@ AquaGrid-AI/
 │   ├── simulator.py       # Simulation execution
 │   └── state.py           # CityState: flows, failures, reservoir levels, deliveries
 ├── tests/                 # Automated tests
-├── app.py                 # Streamlit dashboard
 ├── demo.py                # Command-line interface
 ├── export_demo.py         # Offline scenario exporter (runs engine + tests)
 ├── experiment.py          # Main experiment: writes results/main_experiment.md
@@ -256,7 +212,6 @@ AquaGrid-AI/
 ├── demo_template.html     # Layout for the offline viewer
 ├── AquaGrid_Demo.html     # Offline interactive viewer
 ├── preview.png            # Network visualization
-├── requirements.txt
 ├── CHANGELOG.md           # Notable changes per version
 ├── DEVELOPMENT_LOG.md     # Milestone-by-milestone progress
 └── README.md
