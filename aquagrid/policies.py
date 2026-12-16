@@ -92,13 +92,13 @@ def static_policy(state: CityState) -> Allocation:
     transfers: List[dict] = []
     log = ['Static: fixed routes and fixed order; no rerouting, no priority.']
     routes = fixed_routes(state.network)
-    for d in state.demand:  # city order: the schedule does not know who is critical
+    for d in state.observed:  # city order: the schedule does not know who is critical
         label = state.network.nodes[d].label
         if d not in routes:
             log.append(f'Static: {label} has no route: 0 units')
             continue
         reservoir, path, cost = routes[d]
-        volume = min(state.demand[d] - state.received[d],
+        volume = min(state.observed[d] - state.received[d],
                      state.available(reservoir), state.path_capacity(path))
         if volume <= 0:
             pipes = [state.network.get_pipe(a, b) for a, b in zip(path, path[1:])]

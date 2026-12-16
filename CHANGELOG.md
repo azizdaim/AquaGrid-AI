@@ -5,6 +5,11 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 ## [Unreleased]
 
 ### Added
+- Faulty meters: `run_simulation(..., sensor_error=E)` and `demo.py --sensor-error E`. Each
+  district's meter reads its true demand off by up to ±E, from its own random stream, so true
+  demand and pipe failures do not change with E. Every policy acts on `CityState.observed`;
+  metrics use the true demand. Hourly records gain `observed` and `oversupplied` per district
+  and `oversupplied` (water sent on over-reading meters, wasted); `--compare` shows it as `wasted`.
 - New offline viewer `AquaGrid_Demo.html`, a blueprint-style report: research question,
   city drawing, 24-hour playback of all 50 scenario/policy/rationing runs with decision logs,
   experiment evidence as intervals, and limits. WCAG 2.2 AA contrast, keyboard controls,
@@ -41,6 +46,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 - Regression tests for routing, the critical metric, and the known greedy-allocation limitation.
 
 ### Changed
+- A district's `delivered` counts at most its true demand; anything beyond is `oversupplied`.
+  `districts_below_minimum` is judged against true demand. Both are unchanged without meter error.
 - Policies read `CityState.available(r)` (level capped by any allowance) instead of the raw level.
 - `summarize()` takes `transfers` and `decision_log` instead of the coordinator.
 - Scenarios list `failures` as `(a, b, fails_at, repaired_at)` instead of `broken_pipes`.

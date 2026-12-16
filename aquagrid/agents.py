@@ -34,23 +34,23 @@ class RouteProposal:
 
 
 class DistrictAgent:
-    """Perceives its district's demand in the state and decides what to request."""
+    """Reads its district's meter (state.observed, not the true demand) and decides what to request."""
     def __init__(self, district: Node, state: CityState):
         self.district = district
         self.state = state
 
     def request(self) -> WaterRequest:
-        return WaterRequest(self.district.id, self.state.demand[self.district.id],
+        return WaterRequest(self.district.id, self.state.observed[self.district.id],
                             self.district.priority, self.district.critical)
 
     def minimum(self) -> int:
         """Essential water this hour: all of it if critical, else half, rounded up."""
-        demand = self.state.demand[self.district.id]
+        demand = self.state.observed[self.district.id]
         return demand if self.district.critical else math.ceil(MINIMUM_SHARE * demand)
 
     def announce(self, chunk: int = 20) -> Optional[WaterRequest]:
         """Contract Net call for bids: full need if critical, else at most one chunk."""
-        need = self.state.demand[self.district.id] - self.state.received[self.district.id]
+        need = self.state.observed[self.district.id] - self.state.received[self.district.id]
         if need <= 0:
             return None
         amount = need if self.district.critical else min(chunk, need)
@@ -190,7 +190,7 @@ class CrisisCoordinatorAgent:
 
     def allocate(self, request: WaterRequest, up_to: Optional[int] = None) -> bool:
         """Dispatch one chunk towards the district's demand, or towards `up_to` if lower."""
-        target = self.state.demand[request.district]
+        target = self.state.observed[request.district]
         if up_to is not None:
             target = min(target, up_to)
         remaining = target - self.state.received[request.district]

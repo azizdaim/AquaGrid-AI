@@ -1,8 +1,9 @@
 """Allocation engine: the hour-by-hour simulation, the one way to run the city."""
+import math
 import random
 from typing import Dict, List, Optional
 
-from .agents import DistrictAgent, ReservoirAgent
+from .agents import MINIMUM_SHARE, ReservoirAgent
 from .metrics import critical_satisfaction_pct, jain_index, unmet_critical_units
 from .model import Pipe, WaterNetwork, make_city
 from .policies import Allocation, get_policy
@@ -39,27 +40,30 @@ def summarize(key: str, state: CityState, initial_level: Dict[str, int],
     """Output for one allocation step. `initial_level` = reservoir levels before it."""
     spec, network = SCENARIOS[key], state.network
     total_demand = sum(state.demand.values())
-    delivered = sum(state.received.values())
+    released = sum(state.received.values())
     available = sum(initial_level.values())
     # Internal invariants: if one fails, the engine has a bug (not bad input).
-    assert available - sum(state.reservoir_level.values()) == delivered
+    assert available - sum(state.reservoir_level.values()) == released
     assert all(state.flow.get(p, 0) <= p.capacity for p in network.pipes)
     assert all(state.flow.get(p, 0) == 0 for p in state.failed)
-    assert all(state.received[d] <= state.demand[d] for d in state.demand)
+    assert all(state.received[d] <= state.observed[d] for d in state.demand)
 
     district_data = []
     for name in state.demand:
         node = network.nodes[name]
-        demand, got = state.demand[name], state.received[name]
+        demand = state.demand[name]
+        got = min(state.received[name], demand)  # served: water beyond true demand is wasted
         district_data.append({
             'id': name, 'label': node.label,
-            'demand': demand, 'delivered': got,
+            'demand': demand, 'observed': state.observed[name], 'delivered': got,
+            'oversupplied': state.received[name] - got,
             'satisfaction_pct': round(100 * got / demand, 1),
             'unmet': demand - got,
             'critical': node.critical,
             'priority': node.priority,
         })
     all_ratios = [d['delivered'] / d['demand'] for d in district_data]
+    delivered = sum(d['delivered'] for d in district_data)
     return {
         'key': key, 'scenario': spec['label'], 'description': spec['description'],
         'metrics': {
@@ -72,7 +76,8 @@ def summarize(key: str, state: CityState, initial_level: Dict[str, int],
             'hospital_satisfaction_pct': critical_satisfaction_pct(district_data),
             'unmet_critical_units': unmet_critical_units(district_data),
             # Water left in storage, not waste; hourly waste is reported as 'spilled'.
-            'unused_supply': available - delivered,
+            'unused_supply': available - released,
+            'oversupplied': released - delivered,  # sent on over-reading meters, wasted
             'transfers': len(transfers),
             'failed_pipes': len(state.failed),
         },
@@ -98,7 +103,7 @@ def summarize(key: str, state: CityState, initial_level: Dict[str, int],
             'Hourly steps; no pressure, time-delay or fluid dynamics.',
             'Synthetic graph and water units, not real city infrastructure data.',
             'Priority-first round-robin is a heuristic, not an optimal policy.',
-            'No probabilistic sensor model; demand is observed exactly.',
+            'Meter error is unbiased noise only; no meter bias, drift or dropouts.',
         ],
     }
 
@@ -106,7 +111,7 @@ def summarize(key: str, state: CityState, initial_level: Dict[str, int],
 def run_simulation(key: str = 'normal', hours: int = 24, seed: int = 0,
                    demand_noise: float = 0.0, failure_rate: float = 0.0,
                    repair_hours: int = 8, policy: str = 'coordinated',
-                   ration_horizon: Optional[int] = None) -> dict:
+                   ration_horizon: Optional[int] = None, sensor_error: float = 0.0) -> dict:
     """Hour-by-hour simulation. Same arguments always give the same result.
 
     demand_noise: each district's hourly demand varies by up to +/- this fraction.
@@ -114,6 +119,8 @@ def run_simulation(key: str = 'normal', hours: int = 24, seed: int = 0,
     lasts `repair_hours`. Both default to 0, so scenarios are fully scripted.
     ration_horizon: if set, each reservoir caps its hourly release so that its
     supply lasts this many hours of forecast demand. None (default) = no rationing.
+    sensor_error: each district's meter reads its true demand off by up to +/- this
+    fraction; agents act on the reading, metrics use the truth. 0 (default) = exact.
     """
     spec = get_spec(key)
     get_policy(policy)  # fail fast on an unknown name
@@ -124,8 +131,11 @@ def run_simulation(key: str = 'normal', hours: int = 24, seed: int = 0,
     if ration_horizon is not None and (type(ration_horizon) is not int
                                        or not 1 <= ration_horizon <= 72):
         raise ValueError('ration_horizon must be None or a whole number from 1 to 72')
+    if not 0 <= sensor_error <= 0.5:
+        raise ValueError('sensor_error must be between 0 and 0.5')
 
     rng = random.Random(seed)  # one generator per run, never the global `random`
+    meters = random.Random(f'sensor:{seed}')  # own stream: meters never shift demand or failures
     network = make_city()
     m = spec['supply_multiplier']
     reservoirs = [n for n in network.nodes.values() if n.kind == 'reservoir']
@@ -158,6 +168,8 @@ def run_simulation(key: str = 'normal', hours: int = 24, seed: int = 0,
             noise = rng.uniform(-demand_noise, demand_noise) if demand_noise else 0.0
             state.demand[n.id] = round(expected_demand(n, hour, spec['demand_multiplier'])
                                        * (1 + noise))
+        state.observed = {d: round(v * (1 + meters.uniform(-sensor_error, sensor_error)))
+                          if sensor_error else v for d, v in state.demand.items()}
         # 3. Reset this hour's flows; stocks (levels, failures) carry over.
         state.flow = {}
         state.received = {d: 0 for d in state.demand}
@@ -178,9 +190,9 @@ def run_simulation(key: str = 'normal', hours: int = 24, seed: int = 0,
             r['allowance'] = allowance[r['id']]
             rationed += r['allowance'] < r['initial'] and r['released'] == r['allowance']
         record['metrics']['rationed_reservoirs'] = rationed  # releases rationing limited
-        record['metrics']['districts_below_minimum'] = sum(  # non-critical, vs the 50% line
-            1 for n in districts if not n.critical
-            and state.received[n.id] < DistrictAgent(n, state).minimum())
+        record['metrics']['districts_below_minimum'] = sum(  # non-critical, true 50% line
+            1 for d in record['districts'] if not d['critical']
+            and d['delivered'] < math.ceil(MINIMUM_SHARE * d['demand']))
         # 6. Refill; water above storage spills and is wasted.
         spilled = 0
         for r in state.reservoir_level:
@@ -193,6 +205,7 @@ def run_simulation(key: str = 'normal', hours: int = 24, seed: int = 0,
     return {
         'key': key, 'scenario': spec['label'], 'policy': policy, 'hours': hours, 'seed': seed,
         'settings': {'demand_noise': demand_noise, 'failure_rate': failure_rate,
-                     'repair_hours': repair_hours, 'ration_horizon': ration_horizon},
+                     'repair_hours': repair_hours, 'ration_horizon': ration_horizon,
+                     'sensor_error': sensor_error},
         'history': history,
     }

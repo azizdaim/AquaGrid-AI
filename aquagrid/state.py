@@ -18,6 +18,11 @@ class CityState:
     flow: Dict[Pipe, int] = field(default_factory=dict)  # units in each pipe this step
     failed: Set[Pipe] = field(default_factory=set)
     allowance: Dict[str, int] = field(default_factory=dict)  # rationing; absent = no limit
+    observed: Dict[str, int] = field(default_factory=dict)   # meter readings agents act on
+
+    def __post_init__(self):
+        if not self.observed:  # no meters given: perfect meters
+            self.observed = dict(self.demand)
 
     @classmethod
     def initial(cls, network: WaterNetwork, supply_multiplier: float = 1,
@@ -37,7 +42,7 @@ class CityState:
         """Independent copy; the static network is shared, never copied."""
         return CityState(self.network, dict(self.reservoir_level), dict(self.demand),
                          dict(self.received), dict(self.flow), set(self.failed),
-                         dict(self.allowance))
+                         dict(self.allowance), dict(self.observed))
 
     def remaining(self, pipe: Pipe) -> int:
         return 0 if pipe in self.failed else pipe.capacity - self.flow.get(pipe, 0)
