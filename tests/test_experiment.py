@@ -4,7 +4,7 @@ They use tiny runs only and check the machinery, never the results.
 """
 import unittest
 
-from aquagrid.experiment import evaluate, paired, run_all
+from aquagrid.experiment import ALL, evaluate, paired, run_all, summary
 from aquagrid.metrics import bootstrap_ci, longest_shortfall_hours, negotiation_stats
 from aquagrid.model import Node, Pipe, WaterNetwork
 from aquagrid.policies import POLICIES
@@ -87,6 +87,16 @@ class VerdictTests(unittest.TestCase):
         self.assertTrue(evaluate(self.rows(0.5), self.hypothesis('within_1'))[0]['supported'])
         self.assertFalse(evaluate(self.rows(1.5), self.hypothesis('within_1'))[0]['supported'])
         self.assertTrue(evaluate(self.rows(-2), self.hypothesis('below_0'))[0]['supported'])
+
+
+class SummaryTests(unittest.TestCase):
+    def test_summary_carries_exactly_the_evaluated_verdicts(self):
+        rows = run_all([0, 1], ALL, list(POLICIES), [None, 12])
+        result = summary(rows)
+        self.assertEqual(result['seeds'], 2)
+        self.assertEqual([(h['id'], h['supported']) for h in result['hypotheses']],
+                         [(h['id'], h['supported']) for h in evaluate(rows)])
+        self.assertEqual(set(result['decentralization_cost']), set(ALL))
 
 
 if __name__ == '__main__':

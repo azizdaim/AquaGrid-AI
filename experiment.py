@@ -1,13 +1,14 @@
 """Run the pre-registered main experiment (EXPERIMENT.md) and write the report.
 
-    python3 experiment.py            # 100 seeds: results/main_experiment.md + results/runs.csv
+    python3 experiment.py            # 100 seeds: results/main_experiment.md, .json + runs.csv
     python3 experiment.py --quick    # 10 seeds, a check that everything runs (not a result)
 """
 import argparse
 import csv
+import json
 from pathlib import Path
 
-from aquagrid.experiment import ALL, COORD, METRICS, SETTINGS, evaluate, paired, run_all
+from aquagrid.experiment import ALL, METRICS, SETTINGS, evaluate, paired, run_all, summary
 from aquagrid.metrics import bootstrap_ci
 from aquagrid.policies import POLICIES
 
@@ -96,7 +97,9 @@ def main():
         writer.writeheader()
         writer.writerows(rows)
     (out / f'{prefix}main_experiment.md').write_text(report(rows, seeds), encoding='utf-8')
-    print(f'{len(rows)} runs. Wrote results/{prefix}main_experiment.md and results/{prefix}runs.csv')
+    (out / f'{prefix}main_experiment.json').write_text(json.dumps(summary(rows), indent=1) + '\n',
+                                                       encoding='utf-8')
+    print(f'{len(rows)} runs. Wrote results/{prefix}main_experiment.md, .json and runs.csv')
 
 
 if __name__ == '__main__':

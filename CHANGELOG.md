@@ -5,6 +5,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 ## [Unreleased]
 
 ### Added
+- `results/main_experiment.json`: the experiment summary (verdicts, intervals, decentralization cost) for the dashboard.
 - `EXPERIMENT.md` (pre-registered plan), `aquagrid/experiment.py` and `experiment.py`: the
   main experiment, 5,000 paired runs with bootstrap intervals, written to `results/main_experiment.md`.
 - `bootstrap_ci`, `longest_shortfall_hours` and `negotiation_stats` in `aquagrid/metrics.py`.

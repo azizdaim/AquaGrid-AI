@@ -85,3 +85,23 @@ def evaluate(rows: List[dict], hypotheses=HYPOTHESES) -> List[dict]:
         results.append({'id': hid, 'claim': claim, 'checks': out,
                         'supported': all(c['passed'] for c in out)})
     return results
+
+
+def summary(rows: List[dict]) -> dict:
+    """The evidence the dashboard shows: verdicts, intervals and the cost of decentralization."""
+    def label(condition):
+        policy, ration = condition
+        return f'{policy} + rationing {ration}' if ration else policy
+
+    mean = lambda xs: sum(xs) / len(xs)
+    hypotheses = [{**h, 'checks': [{**c, 'a': label(c['a']), 'b': label(c['b']),
+                                    **{k: round(c[k], 2) for k in ('mean', 'low', 'high')}}
+                                   for c in h['checks']]}
+                  for h in evaluate(rows)]
+    cost = {}
+    for sc in ALL:
+        sel = [r for r in rows if (r['scenario'], r['policy'], r['ration']) == (sc, 'decentralized', None)]
+        cost[sc] = {'messages_per_hour': round(mean([r['messages_per_hour'] for r in sel]), 1),
+                    'failed_per_hour': round(mean([r['failed_per_hour'] for r in sel]), 2)}
+    return {'seeds': len({r['seed'] for r in rows}), 'settings': SETTINGS,
+            'hypotheses': hypotheses, 'decentralization_cost': cost}
