@@ -54,6 +54,7 @@ def paired(rows: List[dict], metric: str, scenario: str, a: Condition, b: Condit
 
 
 ALL = ['normal', 'pipe_failure', 'drought', 'demand_spike', 'combined']
+MAIN_POLICIES = ['static', 'greedy', 'coordinated', 'decentralized', 'lifeline']  # as pre-registered
 COORD, DECENT, LIFE, STATIC = [(p, None, 0.0) for p in ('coordinated', 'decentralized', 'lifeline', 'static')]
 # (id, claim, [(scenario, metric, a, b, rule)]); rules exactly as in EXPERIMENT.md
 HYPOTHESES = [
@@ -81,6 +82,16 @@ SENSOR_HYPOTHESES = [
      [(s, 'below_min_hours', L2, C2, 'below_0') for s in ('drought', 'combined')]),
     ('S4', 'with faulty meters, coordinated still gives the hospital more than static',
      [(s, 'hospital_pct', C2, S2, 'above_0') for s in ('pipe_failure', 'combined')]),
+]
+MARGIN_POLICIES = ['coordinated', 'lifeline', 'safe_lifeline']
+SAFE2 = ('safe_lifeline', None, SENSOR)
+MARGIN_HYPOTHESES = [
+    ('M1', 'with faulty meters, safe_lifeline has fewer below-min hours than coordinated',
+     [(s, 'below_min_hours', SAFE2, C2, 'below_0') for s in ('drought', 'combined')]),
+    ('M2', 'with faulty meters, safe_lifeline has fewer below-min hours than lifeline',
+     [(s, 'below_min_hours', SAFE2, L2, 'below_0') for s in ('drought', 'combined')]),
+    ('M3', 'the margin is nearly free: safe_lifeline serves within 1 point of lifeline',
+     [(s, 'served_pct', SAFE2, L2, 'within_1') for s in ALL]),
 ]
 RULES = {'within_1': lambda lo, hi: -1 <= lo and hi <= 1,
          'below_0': lambda lo, hi: hi < 0,
@@ -120,7 +131,8 @@ def summary(rows: List[dict], hypotheses=HYPOTHESES) -> dict:
     cost = {}
     for sc in ALL:
         sel = [r for r in rows if (r['scenario'], r['policy'], r['ration'], r['sensor']) == (sc, *DECENT)]
-        cost[sc] = {'messages_per_hour': round(mean([r['messages_per_hour'] for r in sel]), 1),
-                    'failed_per_hour': round(mean([r['failed_per_hour'] for r in sel]), 2)}
+        if sel:  # only experiments that ran decentralized with exact meters
+            cost[sc] = {'messages_per_hour': round(mean([r['messages_per_hour'] for r in sel]), 1),
+                        'failed_per_hour': round(mean([r['failed_per_hour'] for r in sel]), 2)}
     return {'seeds': len({r['seed'] for r in rows}), 'settings': SETTINGS,
             'hypotheses': hypotheses, 'decentralization_cost': cost}

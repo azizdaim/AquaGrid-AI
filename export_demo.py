@@ -15,7 +15,7 @@ from pathlib import Path
 
 from aquagrid import SCENARIOS, run_simulation
 from aquagrid.model import make_city
-from aquagrid.policies import POLICIES
+from aquagrid.experiment import MAIN_POLICIES as POLICIES  # playback: meters exact
 
 ROOT = Path(__file__).resolve().parent
 RATIONS = [None, 12]

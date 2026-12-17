@@ -49,11 +49,12 @@ def greedy_policy(state: CityState) -> Allocation:
     return coordinator.transfers, coordinator.decision_log
 
 
-def lifeline_policy(state: CityState) -> Allocation:
+def lifeline_policy(state: CityState, safe: bool = False) -> Allocation:
     """Critical in full, then everyone to their minimum in turns, then extras by priority."""
     districts, coordinator = _agents(state)
     coordinator.decision_log.append(
-        'Lifeline: critical districts in full, then every district to its minimum '
+        ('Safe lifeline' if safe else 'Lifeline') + ': critical districts in full, then every '
+        f"district to its {'safe minimum (margin for meter error)' if safe else 'minimum'} "
         'in 20-unit turns, then the rest by priority.')
     requests = sorted((d.request() for d in districts.values()),
                       key=lambda r: (-r.priority, r.district))
@@ -63,7 +64,8 @@ def lifeline_policy(state: CityState) -> Allocation:
             pass
     # Tier 1 in turns: if minimums cannot all be met, everyone progresses equally.
     # any([...]) builds the whole list first, so every district gets its turn each round.
-    minimum = {r.district: districts[r.district].minimum() for r in others}
+    minimum = {r.district: (districts[r.district].safe_minimum() if safe
+                            else districts[r.district].minimum()) for r in others}
     while any([coordinator.allocate(r, up_to=minimum[r.district]) for r in others]):
         pass
     # Tier 2: extras by priority (requests are already in priority order).
@@ -161,6 +163,7 @@ POLICIES: Dict[str, Callable[[CityState], Allocation]] = {
     'coordinated': coordinated_policy,
     'decentralized': decentralized_policy,
     'lifeline': lifeline_policy,
+    'safe_lifeline': lambda state: lifeline_policy(state, safe=True),
 }
 
 

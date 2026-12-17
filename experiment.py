@@ -2,18 +2,23 @@
 
     python3 experiment.py            # main: results/main_experiment.md, .json + runs.csv
     python3 experiment.py --sensor   # faulty meters: results/sensor_experiment.md, .json
+    python3 experiment.py --margin   # safe lifeline: results/margin_experiment.md, .json
     python3 experiment.py --quick    # 10 seeds, a check that everything runs (not a result)
 """
 import argparse
 import csv
 import json
+import math
 from pathlib import Path
 
-from aquagrid.experiment import (ALL, HYPOTHESES, METRICS, SENSOR, SENSOR_HYPOTHESES,
+from aquagrid import run_simulation
+from aquagrid.experiment import (ALL, HYPOTHESES, MAIN_POLICIES, MARGIN_HYPOTHESES,
+                                 MARGIN_POLICIES, METRICS, SENSOR, SENSOR_HYPOTHESES,
                                  SENSOR_POLICIES, SETTINGS, evaluate, label, paired, run_all,
                                  summary)
 from aquagrid.metrics import bootstrap_ci
-from aquagrid.policies import POLICIES
+
+POLICIES = MAIN_POLICIES  # the main report's policies, fixed by its plan
 
 ROOT = Path(__file__).resolve().parent
 RATIONS = [None, 12]
@@ -131,16 +136,79 @@ def sensor_summary(rows):
     return result
 
 
+def shortfall_causes(seeds):
+    """safe_lifeline's below-min district-hours at meter error SENSOR, by cause, per scenario."""
+    causes = {sc: {'no water left': 0, 'water left, pipes full or broken': 0,
+                   'safe target met (rounding)': 0} for sc in ALL}
+    for sc in ALL:
+        for seed in seeds:
+            for h in run_simulation(sc, seed=seed, policy='safe_lifeline', sensor_error=SENSOR,
+                                    **SETTINGS)['history']:
+                for d in h['districts']:
+                    if d['critical'] or d['delivered'] >= math.ceil(0.5 * d['demand']):
+                        continue
+                    target = min(d['observed'], math.ceil(0.5 * d['observed'] / (1 - SENSOR)))
+                    if d['delivered'] + d['oversupplied'] >= target:
+                        causes[sc]['safe target met (rounding)'] += 1
+                    elif sum(r['remaining'] for r in h['reservoirs']) == 0:
+                        causes[sc]['no water left'] += 1
+                    else:
+                        causes[sc]['water left, pipes full or broken'] += 1
+    return causes
+
+
+def margin_report(rows, seeds, causes):
+    out = primary(rows, seeds, 'Margin experiment results', 'python3 experiment.py --margin',
+                  MARGIN_HYPOTHESES)
+    out += ['## Exploratory (named in the plan; not claims)', '',
+            f'### Means per policy at meter error {SENSOR}', '']
+    for sc in ALL:
+        out += [f'**{sc}**', '', '| policy | ' + ' | '.join(LABEL[m] for m in METRICS) + ' | wasted |',
+                '|---' * (len(METRICS) + 2) + '|']
+        for p in MARGIN_POLICIES:
+            sel = [x for x in rows if (x['scenario'], x['policy']) == (sc, p)]
+            out.append(f'| {p} | ' + ' | '.join(
+                f"{mean([x[m] for x in sel]):.3f}" if m == 'mean_jain' else
+                f"{mean([x[m] for x in sel]):.1f}" for m in METRICS + ['wasted']) + ' |')
+        out.append('')
+    out += ['### Worst district % (paired differences)', '',
+            '| scenario | safe_lifeline - lifeline | safe_lifeline - coordinated |', '|---|---|---|']
+    out += [f"| {sc} | {interval(paired(rows, 'worst_district_pct', sc, ('safe_lifeline', None, SENSOR), ('lifeline', None, SENSOR)))} | "
+            f"{interval(paired(rows, 'worst_district_pct', sc, ('safe_lifeline', None, SENSOR), ('coordinated', None, SENSOR)))} |"
+            for sc in ALL]
+    kinds = list(causes[ALL[0]])
+    out += ['', '### Below-min district-hours safe_lifeline still has, by cause (all seeds)', '',
+            '| scenario | ' + ' | '.join(kinds) + ' |', '|---' * (len(kinds) + 1) + '|']
+    out += [f'| {sc} | ' + ' | '.join(str(causes[sc][k]) for k in kinds) + ' |' for sc in ALL]
+    return '\n'.join(out) + '\n'
+
+
+def margin_summary(rows, causes):
+    result = summary(rows, MARGIN_HYPOTHESES)
+    del result['decentralization_cost']
+    result['sensor_error'] = SENSOR
+    result['shortfall_causes'] = causes
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser(description='AquaGrid AI main experiment')
     parser.add_argument('--seeds', type=int, default=100)
     parser.add_argument('--quick', action='store_true', help='10 seeds, writes to results/quick_*')
     parser.add_argument('--sensor', action='store_true', help='the faulty-meter experiment')
+    parser.add_argument('--margin', action='store_true', help='the safe-lifeline experiment')
     args = parser.parse_args()
     seeds = list(range(10 if args.quick else args.seeds))
     out = ROOT / 'results'
     out.mkdir(exist_ok=True)
     prefix = 'quick_' if args.quick else ''
+    if args.margin:
+        rows = run_all(seeds, ALL, MARGIN_POLICIES, [None], [SENSOR])
+        causes = shortfall_causes(seeds)
+        (out / f'{prefix}margin_experiment.md').write_text(margin_report(rows, seeds, causes), encoding='utf-8')
+        (out / f'{prefix}margin_experiment.json').write_text(
+            json.dumps(margin_summary(rows, causes), indent=1) + '\n', encoding='utf-8')
+        return print(f'{len(rows)} runs. Wrote results/{prefix}margin_experiment.md and .json')
     if args.sensor:
         rows = run_all(seeds, ALL, SENSOR_POLICIES, [None], [0.0, SENSOR])
         (out / f'{prefix}sensor_experiment.md').write_text(sensor_report(rows, seeds), encoding='utf-8')

@@ -129,5 +129,19 @@ class SensorExperimentTests(unittest.TestCase):
         self.assertEqual((first['a'], first['b']), ('coordinated at meter error 0.2', 'coordinated'))
 
 
+
+class MarginExperimentTests(unittest.TestCase):
+    def test_margin_hypotheses_match_the_plan(self):
+        from aquagrid.experiment import MARGIN_HYPOTHESES, MARGIN_POLICIES
+        self.assertEqual(MARGIN_POLICIES, ['coordinated', 'lifeline', 'safe_lifeline'])
+        rows = run_all([0, 1], ALL, MARGIN_POLICIES, [None], sensors=[0.2])
+        result = evaluate(rows, MARGIN_HYPOTHESES)
+        self.assertEqual([(h['id'], len(h['checks'])) for h in result],
+                         [('M1', 2), ('M2', 2), ('M3', 5)])
+        first = summary(rows, MARGIN_HYPOTHESES)['hypotheses'][0]['checks'][0]
+        self.assertEqual((first['a'], first['b']),
+                         ('safe_lifeline at meter error 0.2', 'coordinated at meter error 0.2'))
+
+
 if __name__ == '__main__':
     unittest.main()

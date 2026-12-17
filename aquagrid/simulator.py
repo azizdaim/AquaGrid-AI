@@ -142,6 +142,7 @@ def run_simulation(key: str = 'normal', hours: int = 24, seed: int = 0,
     storage = {n.id: round(n.storage * m) for n in reservoirs}
     inflow = {n.id: round(n.inflow * m) for n in reservoirs}
     state = CityState.initial(network, m, spec['demand_multiplier'])  # reservoirs start full
+    state.meter_error = sensor_error  # agents know their meters' rated accuracy
     scripted = [(scenario_pipe(network, key, a, b), start, end)
                 for a, b, start, end in spec['failures']]
     repair_at = {}  # pipe -> hour it is repaired (None = never)

@@ -48,6 +48,17 @@ class DistrictAgent:
         demand = self.state.observed[self.district.id]
         return demand if self.district.critical else math.ceil(MINIMUM_SHARE * demand)
 
+    def safe_minimum(self) -> int:
+        """Minimum with a margin for meter error: half the reading / (1 - rated error).
+
+        A reading can be as low as (1 - error) x true demand, so this still reaches half
+        the truth. It never exceeds the reading, because the rated error is at most 0.5.
+        """
+        reading = self.state.observed[self.district.id]
+        if self.district.critical:
+            return reading
+        return min(reading, math.ceil(MINIMUM_SHARE * reading / (1 - self.state.meter_error)))
+
     def announce(self, chunk: int = 20) -> Optional[WaterRequest]:
         """Contract Net call for bids: full need if critical, else at most one chunk."""
         need = self.state.observed[self.district.id] - self.state.received[self.district.id]

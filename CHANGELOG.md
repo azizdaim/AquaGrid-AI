@@ -5,6 +5,12 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 ## [Unreleased]
 
 ### Added
+- `safe_lifeline` policy: lifeline whose minimums leave a margin for meter error,
+  `DistrictAgent.safe_minimum()` = ceil(half the reading / (1 - rated error)), never above the
+  reading. Agents know the rated error from `CityState.meter_error` (set to `sensor_error`).
+  Equal to `lifeline` with exact meters.
+- The margin experiment: `python3 experiment.py --margin` writes `results/margin_experiment.md`
+  and `.json` (1,500 paired runs, plan in `EXPERIMENT.md`).
 - The offline viewer shows the sensor experiment (S1-S4) in its Evidence section.
 - The sensor experiment: `python3 experiment.py --sensor` writes `results/sensor_experiment.md`
   and `.json` (4,000 paired runs, plan in `EXPERIMENT.md`). Experiment conditions are now
@@ -50,6 +56,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 - Regression tests for routing, the critical metric, and the known greedy-allocation limitation.
 
 ### Changed
+- The main experiment and the viewer's playback name their five policies (`MAIN_POLICIES`)
+  instead of every registered policy, so adding a policy cannot change a pre-registered report.
 - A district's `delivered` counts at most its true demand; anything beyond is `oversupplied`.
   `districts_below_minimum` is judged against true demand. Both are unchanged without meter error.
 - Policies read `CityState.available(r)` (level capped by any allowance) instead of the raw level.
