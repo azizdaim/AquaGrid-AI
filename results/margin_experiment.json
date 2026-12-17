@@ -1,0 +1,159 @@
+{
+ "seeds": 100,
+ "settings": {
+  "hours": 24,
+  "demand_noise": 0.1,
+  "failure_rate": 0.02,
+  "repair_hours": 8
+ },
+ "hypotheses": [
+  {
+   "id": "M1",
+   "claim": "with faulty meters, safe_lifeline has fewer below-min hours than coordinated",
+   "checks": [
+    {
+     "scenario": "drought",
+     "metric": "below_min_hours",
+     "a": "safe_lifeline at meter error 0.2",
+     "b": "coordinated at meter error 0.2",
+     "rule": "below_0",
+     "mean": -0.33,
+     "low": -0.47,
+     "high": -0.21,
+     "passed": true
+    },
+    {
+     "scenario": "combined",
+     "metric": "below_min_hours",
+     "a": "safe_lifeline at meter error 0.2",
+     "b": "coordinated at meter error 0.2",
+     "rule": "below_0",
+     "mean": -1.39,
+     "low": -1.69,
+     "high": -1.11,
+     "passed": true
+    }
+   ],
+   "supported": true
+  },
+  {
+   "id": "M2",
+   "claim": "with faulty meters, safe_lifeline has fewer below-min hours than lifeline",
+   "checks": [
+    {
+     "scenario": "drought",
+     "metric": "below_min_hours",
+     "a": "safe_lifeline at meter error 0.2",
+     "b": "lifeline at meter error 0.2",
+     "rule": "below_0",
+     "mean": -2.18,
+     "low": -2.74,
+     "high": -1.66,
+     "passed": true
+    },
+    {
+     "scenario": "combined",
+     "metric": "below_min_hours",
+     "a": "safe_lifeline at meter error 0.2",
+     "b": "lifeline at meter error 0.2",
+     "rule": "below_0",
+     "mean": -6.1,
+     "low": -6.86,
+     "high": -5.35,
+     "passed": true
+    }
+   ],
+   "supported": true
+  },
+  {
+   "id": "M3",
+   "claim": "the margin is nearly free: safe_lifeline serves within 1 point of lifeline",
+   "checks": [
+    {
+     "scenario": "normal",
+     "metric": "served_pct",
+     "a": "safe_lifeline at meter error 0.2",
+     "b": "lifeline at meter error 0.2",
+     "rule": "within_1",
+     "mean": 0.05,
+     "low": 0.03,
+     "high": 0.07,
+     "passed": true
+    },
+    {
+     "scenario": "pipe_failure",
+     "metric": "served_pct",
+     "a": "safe_lifeline at meter error 0.2",
+     "b": "lifeline at meter error 0.2",
+     "rule": "within_1",
+     "mean": 0.04,
+     "low": 0.02,
+     "high": 0.05,
+     "passed": true
+    },
+    {
+     "scenario": "drought",
+     "metric": "served_pct",
+     "a": "safe_lifeline at meter error 0.2",
+     "b": "lifeline at meter error 0.2",
+     "rule": "within_1",
+     "mean": 0.05,
+     "low": 0.04,
+     "high": 0.07,
+     "passed": true
+    },
+    {
+     "scenario": "demand_spike",
+     "metric": "served_pct",
+     "a": "safe_lifeline at meter error 0.2",
+     "b": "lifeline at meter error 0.2",
+     "rule": "within_1",
+     "mean": 0.06,
+     "low": 0.04,
+     "high": 0.08,
+     "passed": true
+    },
+    {
+     "scenario": "combined",
+     "metric": "served_pct",
+     "a": "safe_lifeline at meter error 0.2",
+     "b": "lifeline at meter error 0.2",
+     "rule": "within_1",
+     "mean": 0.1,
+     "low": 0.08,
+     "high": 0.13,
+     "passed": true
+    }
+   ],
+   "supported": true
+  }
+ ],
+ "sensor_error": 0.2,
+ "shortfall_causes": {
+  "normal": {
+   "no water left": 0,
+   "water left, pipes full or broken": 1501,
+   "safe target met (rounding)": 0
+  },
+  "pipe_failure": {
+   "no water left": 0,
+   "water left, pipes full or broken": 1345,
+   "safe target met (rounding)": 0
+  },
+  "drought": {
+   "no water left": 10,
+   "water left, pipes full or broken": 1697,
+   "safe target met (rounding)": 0
+  },
+  "demand_spike": {
+   "no water left": 0,
+   "water left, pipes full or broken": 2055,
+   "safe target met (rounding)": 0
+  },
+  "combined": {
+   "no water left": 686,
+   "water left, pipes full or broken": 2149,
+   "safe target met (rounding)": 0
+  }
+ }
+}
