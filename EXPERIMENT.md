@@ -120,3 +120,48 @@ interval, 10,000 resamples, bootstrap seed 12345.
 - Which policy loses most from faulty meters: each policy's served % at 0.2 minus at 0.
 
 Everything else is exploratory too, under the same caution as the main experiment.
+
+---
+
+# Margin experiment: pre-registered plan (Milestone 11)
+
+Added and committed before the `safe_lifeline` policy existed. Results go in
+`results/margin_experiment.md`; every hypothesis below is reported, including any that fail.
+
+## Question
+
+The sensor experiment found S3 reversed: with faulty meters, `lifeline` had more below-min
+hours than `coordinated`. Does a safety margin worked out from the meters' rated accuracy
+restore lifeline's advantage, and at what cost in water served?
+
+## Policy
+
+`safe_lifeline` is `lifeline` with one change: each non-critical district's tier-1 target is
+ceil(0.5 x reading / (1 - rated error)) instead of ceil(0.5 x reading). The rated error is the
+meters' true bound (`sensor_error`). With a reading as low as (1 - error) x true demand, the
+target still reaches half the true demand. With error 0 it equals `lifeline`.
+
+## Conditions
+
+- Policies: `coordinated`, `lifeline`, `safe_lifeline`
+- Scenarios: `normal`, `pipe_failure`, `drought`, `demand_spike`, `combined`
+- Sensor error: 0.2
+- Seeds: 0-99
+- Each run: as in the sensor experiment (rationing off)
+
+3 x 5 x 100 = 1,500 runs. Metrics and statistics as in the sensor experiment.
+
+## Primary hypotheses
+
+| | Comparison | Prediction | Supported if the 95% interval of the paired difference... |
+|---|---|---|---|
+| M1 | `safe_lifeline` - `coordinated`, drought and combined | Fewer below-min hours | for below-min hours is entirely below 0 in both scenarios |
+| M2 | `safe_lifeline` - `lifeline`, drought and combined | Fewer below-min hours | for below-min hours is entirely below 0 in both scenarios |
+| M3 | `safe_lifeline` - `lifeline`, all 5 scenarios | The margin is nearly free | for served % lies within -1 to +1 in every scenario |
+
+## Exploratory (named in advance, not claims)
+
+- Worst district % for each policy.
+- The below-min hours `safe_lifeline` still has, and whether water or pipe capacity ran out.
+
+Everything else is exploratory, under the same caution as before.
