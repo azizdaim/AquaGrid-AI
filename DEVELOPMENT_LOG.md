@@ -299,3 +299,38 @@ fewest points; lifeline wastes and loses the most.
 
 **Follow-ups:** a lifeline with a safety margin (target above half of the reading) needs its
 own pre-registered test; meter bias, dropouts and a dose sweep remain.
+
+## Milestone 11: A lifeline with a safety margin (2026-12-17)
+
+Design settled in a grilling session (6 decisions). The plan was committed alone (7b5c535)
+before `safe_lifeline` existed.
+
+- `safe_lifeline` = lifeline with tier-1 targets of ceil(0.5 x reading / (1 - rated error)),
+  capped at the reading. The margin is worked out from the meters' rated accuracy (worst-case
+  design), not tuned. Agents know the rated error from `CityState.meter_error`.
+- A new policy, not a changed lifeline, so the M10 results keep describing what they tested.
+  The main experiment and the viewer's playback now name their five policies; otherwise
+  registering a sixth policy would have changed the pre-registered main report.
+- The hand-built test reproduces the M10 failure: every meter reads 20% low and water is
+  scarce (5% of storage). lifeline leaves three districts below their true half; safe_lifeline
+  leaves none. The scarce level was found by scanning supply levels.
+
+**Verified:** 99 tests run, 98 pass, 1 expected failure. Main and sensor reports reran
+byte-identical (twice: once during the change, once on the final code). Margin experiment:
+1,500 runs in 45 seconds. No trial run before the full one.
+
+**Results (100 seeds, meter error 0.2):** all three supported.
+- M1: safe_lifeline vs coordinated below-min hours drought -0.33 [-0.47, -0.21], combined
+  -1.39 [-1.69, -1.11]. The S3 reversal is gone, though the advantage is smaller than lifeline's
+  with exact meters (H2: -0.96 and -3.25).
+- M2: vs lifeline drought -2.18, combined -6.10.
+- M3: served within ±1 of lifeline everywhere; in fact slightly higher (+0.04 to +0.10).
+
+**Exploratory:** none of safe_lifeline's remaining below-min hours met its safe target (the
+rounding case never happened). Almost all are districts cut off by a broken or full pipe while
+water was left; only combined ran out of water (686 of 2,835). In normal, 1,019 of 1,501 were
+districts receiving nothing, the 2%-per-hour random failures, and every policy has about 15
+such hours a day. Worst district %: small, mixed differences.
+
+**Follow-ups:** mis-rated meters (agents believe ±10% when it is ±20%), a decentralized safe
+lifeline, meter bias and dropouts.

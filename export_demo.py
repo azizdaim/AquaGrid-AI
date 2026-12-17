@@ -78,6 +78,7 @@ def build_data() -> dict:
         'runs': runs,
         'evidence': json.loads((ROOT / 'results' / 'main_experiment.json').read_text()),
         'sensor': json.loads((ROOT / 'results' / 'sensor_experiment.json').read_text()),
+        'margin': json.loads((ROOT / 'results' / 'margin_experiment.json').read_text()),
     }
 
 

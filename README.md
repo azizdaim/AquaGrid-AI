@@ -212,8 +212,24 @@ scenarios x meter error {0, 0.2} x 100 seeds = 4,000 paired runs, rationing off.
 Exploratory check (not a claim): lifeline stops at half of what the meter *reads*, so an
 under-reading meter leaves a district just below its true half. In combined, 28% of
 lifeline's below-min hours were hours where it met the reading's half; for coordinated, 8%.
-A lifeline with a safety margin would need its own test. See the
-[sensor report](results/sensor_experiment.md); rerun with `python3 experiment.py --sensor`.
+See the [sensor report](results/sensor_experiment.md); rerun with `python3 experiment.py --sensor`.
+
+### Margin experiment: fixing S3 (pre-registered)
+
+`safe_lifeline` aims each minimum at half the reading / (1 - rated meter error), so a reading
+as low as the rated error allows still covers half the true demand. coordinated, lifeline and
+safe_lifeline x 5 scenarios x 100 seeds at meter error 0.2 = 1,500 paired runs.
+
+| | Hypothesis | Result |
+|---|---|---|
+| M1 | `safe_lifeline` has fewer below-min hours than `coordinated` | **Supported**: drought -0.33 [-0.47, -0.21], combined -1.39 [-1.69, -1.11] |
+| M2 | `safe_lifeline` has fewer below-min hours than `lifeline` | **Supported**: drought -2.18, combined -6.10 |
+| M3 | The margin is nearly free: served within ±1 of `lifeline` | **Supported** in all 5 scenarios (+0.04 to +0.10) |
+
+Exploratory (not claims): of the below-min hours `safe_lifeline` still has, none met its
+safe target; nearly all are districts that a broken or full pipe cut off while water was left
+(in combined, 686 of 2,835 had no water left at all). See the
+[margin report](results/margin_experiment.md); rerun with `python3 experiment.py --margin`.
 
 ## 🛠️ Technology
 
@@ -233,7 +249,7 @@ AquaGrid-AI/
 │   ├── agents.py          # Agent roles, routing, coordination
 │   ├── experiment.py      # Main experiment: runs, paired comparisons, verdicts
 │   ├── metrics.py         # Fairness, critical-demand and bootstrap metrics
-│   ├── policies.py        # Allocation policies: static, greedy, coordinated, decentralized, lifeline
+│   ├── policies.py        # Allocation policies: static, greedy, coordinated, decentralized, lifeline, safe_lifeline
 │   ├── model.py           # Static city: nodes, pipes, network (never changes in a run)
 │   ├── scenarios.py       # Crisis configurations
 │   ├── simulator.py       # Simulation execution
@@ -280,6 +296,7 @@ The suite covers routing, allocation, conservation of water, state separation an
 - [x] Pre-registered repeated-seed experiment (100 seeds, paired, bootstrap intervals)
 - [x] Offline viewer redesigned on the hourly simulation, with the experiment evidence
 - [x] Faulty meter readings and a pre-registered sensor experiment
+- [x] A lifeline with a margin for meter error (fixes the one failed hypothesis)
 - [ ] Expand evaluation, testing, and deployment
 
 ## 🔬 Scope and limitations

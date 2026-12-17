@@ -42,6 +42,8 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(self.data['evidence'], committed)
         sensor = json.loads((ROOT / 'results' / 'sensor_experiment.json').read_text())
         self.assertEqual(self.data['sensor'], sensor)
+        margin = json.loads((ROOT / 'results' / 'margin_experiment.json').read_text())
+        self.assertEqual(self.data['margin'], margin)
 
     def test_text_colours_meet_wcag_aa(self):
         css = (ROOT / 'demo_template.html').read_text()

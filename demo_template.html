@@ -198,6 +198,9 @@ footer{margin-top:56px;padding-top:14px;border-top:1.5px solid var(--ink);font-s
     <h3 class="sub" id="meters">With faulty meters</h3>
     <p id="sensor-p"></p>
     <div id="sensor-hyps"></div>
+    <h3 class="sub" id="margin">With a safety margin</h3>
+    <p id="margin-p"></p>
+    <div id="margin-hyps"></div>
   </section>
 
   <section id="limits" aria-labelledby="lim-h">
@@ -241,7 +244,10 @@ const PLAIN = {
   S1: 'Meters off by up to 20% cost the coordinator water served in every scenario: water sent on an over-reading meter is wasted, and an under-reading district asks for too little.',
   S2: 'Negotiating districts and reservoirs still matched the single coordinator: meter errors did not compound across negotiation rounds.',
   S3: 'Reversed: with faulty meters, lifeline had more below-minimum hours than coordinated. Lifeline stops at half of what the meter reads, so an under-reading meter leaves a district just below its true half, while coordinated keeps sharing past the line. (That explanation comes from an exploratory check, not a tested claim.)',
-  S4: 'Rerouting still kept far more water reaching the hospital than fixed routes did.'
+  S4: 'Rerouting still kept far more water reaching the hospital than fixed routes did.',
+  M1: 'With the margin, lifeline again had fewer below-minimum hours than coordinated: the S3 reversal is gone.',
+  M2: 'The margin cut lifeline\'s below-minimum hours sharply. Most that remain are districts a broken or full pipe cut off, which no target can fix (an exploratory count, not a tested claim).',
+  M3: 'The margin cost nothing measurable in total water served: it moves water from extras to minimums, it does not use more.'
 };
 const nodes = DATA.nodes, byId = Object.fromEntries(nodes.map(n => [n.id, n]));
 const districts = nodes.filter(n => n.kind === 'district'), reservoirs = nodes.filter(n => n.kind === 'reservoir');
@@ -411,7 +417,9 @@ $('lede').textContent = `AquaGrid simulates a synthetic city of ${w(reservoirs.l
   `${w(ev.hypotheses.length)} hypotheses; ${held === ev.hypotheses.length ? 'all ' + w(held) + ' held' : w(held) + ' held'}. ` +
   `A second one repeated three of them with faulty meters: ` +
   `${w(DATA.sensor.hypotheses.slice(1).filter(h => h.supported).length)} held and ` +
-  `${w(DATA.sensor.hypotheses.slice(1).filter(h => !h.supported).length)} did not.`;
+  `${w(DATA.sensor.hypotheses.slice(1).filter(h => !h.supported).length)} did not. ` +
+  `A third tested a fix for the one that failed: ` +
+  `${DATA.margin.hypotheses.every(h => h.supported) ? 'it held' : 'it did not fully hold'}.`;
 const sign = v => (v > 0 ? '+' : v < 0 ? '−' : '±') + Math.abs(v).toFixed(2).replace(/\.?0+$/, '');
 const headline = h => {  // the comparison with the largest effect; H1 (equivalence) reports its largest gap
   const c = h.checks.reduce((m, c) => Math.abs(c.mean) > Math.abs(m.mean) ? c : m);
@@ -494,6 +502,11 @@ $('sensor-p').textContent = `A second pre-registered experiment gave every distr
   `±${Math.round(sn.sensor_error * 100)}%. Agents act on the reading; results are scored against the true demand, and water ` +
   `sent beyond it counts as wasted. Same ${sn.seeds} randomized days, rationing off.`;
 $('sensor-hyps').replaceChildren(...sn.hypotheses.map(hypBox));
+const mg = DATA.margin;
+$('margin-p').textContent = `A third pre-registered experiment tested a fix for S3: safe_lifeline aims each minimum at half the reading ` +
+  `divided by (1 − rated meter error), so even a meter reading ${Math.round(mg.sensor_error * 100)}% low still covers half the true demand. ` +
+  `Same ${mg.seeds} randomized days, meters off by up to ±${Math.round(mg.sensor_error * 100)}%.`;
+$('margin-hyps').replaceChildren(...mg.hypotheses.map(hypBox));
 
 /* ---------- limits and footer ---------- */
 const LIM = [
@@ -508,6 +521,7 @@ $('foot').innerHTML = '';
 $('foot').append(`Generated from the simulation engine on ${meta.generated}; ${meta.tests.passed} of ${meta.tests.run} automated tests passing. Read the `,
   Object.assign(document.createElement('a'), {href: 'results/main_experiment.md', textContent: 'main experiment report'}), ', the ',
   Object.assign(document.createElement('a'), {href: 'results/sensor_experiment.md', textContent: 'sensor experiment report'}), ', the ',
+  Object.assign(document.createElement('a'), {href: 'results/margin_experiment.md', textContent: 'margin experiment report'}), ', the ',
   Object.assign(document.createElement('a'), {href: 'DEVELOPMENT_LOG.md', textContent: 'development log'}), ', or the ',
   Object.assign(document.createElement('a'), {href: 'https://github.com/azizdaim/AquaGrid-AI', textContent: 'source on GitHub'}), '.');
 

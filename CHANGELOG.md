@@ -5,6 +5,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 ## [Unreleased]
 
 ### Added
+- The offline viewer shows the margin experiment (M1-M3) in its Evidence section.
 - `safe_lifeline` policy: lifeline whose minimums leave a margin for meter error,
   `DistrictAgent.safe_minimum()` = ceil(half the reading / (1 - rated error)), never above the
   reading. Agents know the rated error from `CityState.meter_error` (set to `sensor_error`).
