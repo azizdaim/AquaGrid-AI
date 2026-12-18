@@ -385,3 +385,28 @@ most 0.2 points between arms.
 
 **Follow-ups:** a margin that learns the meter error from data instead of trusting the rating;
 meters better than rated; a sweep over ratings.
+
+## Milestone 14: The rating sweep (2026-12-18)
+
+Design settled in a grilling session (5 decisions); the plan was committed alone (1f9f5bd)
+before any code. No engine change: M13's `rated_error` was enough.
+
+**Verified:** 114 tests run, 113 pass, 1 expected failure. Main, sensor, margin and mis-rated
+reports reran byte-identical. Sweep: 4,000 runs. The curve's points at 0, 0.1 and 0.2 equal the
+S3, R2 and M1 results, a check that the arms are wired as intended. Chart checked at 1440 px
+and 390 px.
+
+**Results (100 seeds, meters ±0.2):**
+- W1 not supported: believing 0.15 ties or loses (drought +0.06 [-0.12, +0.23], combined +0.36
+  [+0.03, +0.68]).
+- W2 supported: believing 0.3 serves +0.03 to +0.06 points vs 0.2.
+- W3 not supported, reversed: believing 0.3 has more below-min hours than 0.2 (drought +0.20
+  [+0.12, +0.30], combined +0.90 [+0.71, +1.10]). My prediction (a bigger margin only helps)
+  was wrong.
+
+Exploratory: break-even at the true error, 0.2, which is also the best rating. One untested
+explanation for W3: with scarce water, inflated minimums for the first districts in the
+round-robin leave too little for the rest.
+
+**Follow-ups:** test that explanation (log which districts miss their minimum, by turn order);
+a sweep at other true errors.

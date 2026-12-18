@@ -150,6 +150,13 @@ summary{cursor:pointer;font:600 14px var(--draft);letter-spacing:.08em;text-tran
 .mini .lbl{font-size:44px}.mini .lbl2{display:none}
 .tally{margin:4px 0 0;font:500 15px/1.35 var(--draft);color:var(--on-print-2)}
 .tally b{font-size:24px;color:var(--on-print);font-variant-numeric:tabular-nums}
+.sweep{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:16px 0 6px}
+.sweep figure{margin:0}
+.sweep figcaption{font:700 16px var(--draft);margin-bottom:4px}
+.sweep svg{width:100%;height:auto;display:block;overflow:visible}
+.sweep text{font-family:'Archivo Narrow',sans-serif;fill:#4a4f5c}
+.sweep circle{cursor:default}
+@media (max-width:640px){.sweep{grid-template-columns:1fr}}
 @media (max-width:640px){.minis,.cmpbox .tb{grid-template-columns:1fr}.mini figcaption{min-height:0}.story{flex-direction:column;align-items:stretch;margin:0 16px 14px}.eff-row{grid-template-columns:1fr}}
 @media (max-width:640px){.lbl{font-size:40px}.lbl2{display:none}.tag{white-space:normal}.tag svg{flex:none}.strip .ax{font-size:26px}.strip .odd{display:none}}
 @media (max-width:640px){.ci-row,.ci-axis{grid-template-columns:1fr 7.5rem}.ci-row svg{grid-column:1/-1;grid-row:2}.ci-axis span:first-child{display:none}}
@@ -264,6 +271,12 @@ footer{margin-top:56px;padding-top:14px;border-top:1.5px solid var(--ink);font-s
     <h3 class="sub" id="misrated">When the meters are worse than claimed</h3>
     <p id="misrated-p"></p>
     <div id="misrated-hyps"></div>
+    <h3 class="sub" id="sweep">How accurate must the rating be?</h3>
+    <p id="sweep-p"></p>
+    <figure class="sweep" id="sweep-fig" aria-describedby="sweep-cap"></figure>
+    <p class="cap" id="sweep-cap"></p>
+    <details><summary>Show the numbers</summary><table id="sweep-table"></table></details>
+    <div id="sweep-hyps"></div>
   </section>
 
   <section id="limits" aria-labelledby="lim-h">
@@ -321,7 +334,10 @@ const TITLE = {
   M3: 'The safety margin costs almost nothing in water served',
   R1: 'With meters worse than rated, the margin still beats plain “minimum first”',
   R2: 'With meters worse than rated, the margin still beats the control room on shortage',
-  R3: 'A wrong rating costs hours of shortage'
+  R3: 'A wrong rating costs hours of shortage',
+  W1: 'Believing the meters are off by 15% (truly 20%), the margin still beats the control room',
+  W2: 'A bigger margin than needed costs almost nothing in water served',
+  W3: 'A bigger margin than needed adds no shortage'
 };
 const PLAIN = {
   H1: 'Neighbourhoods and reservoirs bargaining on their own delivered as much water as one control room that sees the whole city.',
@@ -337,7 +353,10 @@ const PLAIN = {
   M3: 'The margin cost nothing measurable in total water served: it moves water from extras to minimums, it does not use more.',
   R1: 'Even a margin built on the wrong rating helped: half a margin still left fewer hours of shortage than none.',
   R2: 'Reversed: with the margin worked out for ±10% while the meters were really off by up to ±20%, “minimum first” again had more hours of shortage than the control room. The fix depends on knowing how bad the meters are.',
-  R3: 'Believing the meters were better than they are cost hours of shortage compared with the correct rating.'
+  R3: 'Believing the meters were better than they are cost hours of shortage compared with the correct rating.',
+  W1: 'Not even 15% was enough: a margin built on a rating just 5 points too low no longer beat the control room. Only the correct rating and above did.',
+  W2: 'Aiming the minimums at a 30% error when the truth is 20% served the same total water, within a tenth of a point.',
+  W3: 'Reversed: the bigger margin added hours of shortage instead of removing them. One possible reason, not tested: when water is scarce, the first neighbourhoods in line take larger minimums and leave too little for the rest. The best margin was the correct one.'
 };
 const nodes = DATA.nodes, byId = Object.fromEntries(nodes.map(n => [n.id, n]));
 const districts = nodes.filter(n => n.kind === 'district'), reservoirs = nodes.filter(n => n.kind === 'reservoir');
@@ -696,6 +715,52 @@ $('misrated-p').textContent = `A fourth pre-registered experiment asked what hap
   `Same ${mr.seeds} randomized days.`;
 $('misrated-hyps').replaceChildren(...mr.hypotheses.map(hypBox));
 
+/* ---------- rating sweep: one panel per crisis, same vertical scale ---------- */
+const sw = DATA.sweep;
+const pct = r => Math.round(r * 100) + '%';
+$('sweep-p').textContent = `A fifth pre-registered experiment kept the meters truly off by up to ±${pct(sw.sensor_error)} and changed what the agents ` +
+  `believe, from 0% (no margin, plain “minimum first”) to 30% (more margin than needed). Each point compares “minimum first” with that margin ` +
+  `against the control room on the same ${sw.seeds} days.`;
+{
+  const all = sw.curve.flatMap(c => ['drought', 'combined'].flatMap(sc => [c[sc].low, c[sc].high]));
+  let lo = Math.min(0, ...all), hi = Math.max(0, ...all);
+  const pad = (hi - lo) * .1; lo -= pad; hi += pad;
+  const W = 240, H = 190, L = 24, R = 4, T = 22, B = 24;
+  const sx = r => L + (r / 0.3) * (W - L - R), sy = v => T + (hi - v) / (hi - lo) * (H - T - B);
+  const step = (hi - lo) > 6 ? 2 : 1;
+  const fig = $('sweep-fig');
+  for (const sc of ['drought', 'combined']) {
+    const f = document.createElement('figure'), s = el('svg', {viewBox: `0 0 ${W} ${H}`, role: 'img',
+      'aria-label': `${SHORT[sc]}: hours of shortage a day compared with the control room, by believed meter rating`});
+    f.append(Object.assign(document.createElement('figcaption'), {textContent: SHORT[sc]}));
+    for (let v = Math.ceil(lo / step) * step; v <= hi; v += step) {
+      el('line', {x1: L, x2: W - R, y1: sy(v), y2: sy(v), stroke: 'rgba(26,31,43,.12)'}, s);
+      el('text', {x: L - 5, y: sy(v) + 4, 'text-anchor': 'end', 'font-size': 12}, s).textContent = (v > 0 ? '+' : '') + v;
+    }
+    [0, 0.1, 0.2, 0.3].forEach(r => { el('text', {x: sx(r), y: H - 6, 'text-anchor': 'middle', 'font-size': 12}, s).textContent = pct(r); });
+    el('line', {x1: sx(sw.sensor_error), x2: sx(sw.sensor_error), y1: T - 6, y2: H - B, stroke: '#1a1f2b', 'stroke-dasharray': '3 3'}, s);
+    el('text', {x: sx(sw.sensor_error) + 4, y: T - 8, 'font-size': 12}, s).textContent = 'true error';
+    el('line', {x1: L, x2: W - R, y1: sy(0), y2: sy(0), stroke: '#1a1f2b', 'stroke-width': 1.5}, s);
+    el('text', {x: W - R, y: T + 10, 'text-anchor': 'end', 'font-size': 12}, s).textContent = 'worse ↑';
+    el('text', {x: W - R, y: H - B - 6, 'text-anchor': 'end', 'font-size': 12}, s).textContent = 'better ↓';
+    const pts = sw.curve.map(c => [c.rated, c[sc]]);
+    el('path', {d: 'M' + pts.map(([r, v]) => `${sx(r)},${sy(v.high)}`).join('L') + 'L' +
+      pts.slice().reverse().map(([r, v]) => `${sx(r)},${sy(v.low)}`).join('L') + 'Z', fill: '#1f4e9c', opacity: .16}, s);
+    el('path', {d: 'M' + pts.map(([r, v]) => `${sx(r)},${sy(v.mean)}`).join('L'), fill: 'none', stroke: '#1f4e9c', 'stroke-width': 2}, s);
+    pts.forEach(([r, v]) => {
+      const c = el('circle', {cx: sx(r), cy: sy(v.mean), r: 4, fill: '#1f4e9c', stroke: '#f5f2ea', 'stroke-width': 2}, s);
+      el('title', {}, c).textContent = `Believing ${pct(r)}: ${sign(v.mean)} hours of shortage a day vs the control room (95% range ${sign(v.low)} to ${sign(v.high)})`;
+    });
+    f.append(s); fig.append(f);
+  }
+  $('sweep-cap').textContent = 'Line: average difference in hours of shortage a day; shaded: 95% range. Below the line at 0, ' +
+    '“minimum first” with that margin beats the control room. Hover a point, or open the numbers below.';
+  $('sweep-table').innerHTML = '<thead><tr><th>Believed rating</th><th class="r">Drought</th><th class="r">Everything at once</th></tr></thead><tbody>' +
+    sw.curve.map(c => `<tr><td>${pct(c.rated)}</td>` + ['drought', 'combined'].map(sc =>
+      `<td class="r">${sign(c[sc].mean)} [${sign(c[sc].low)}, ${sign(c[sc].high)}]</td>`).join('') + '</tr>').join('') + '</tbody>';
+  $('sweep-hyps').replaceChildren(...sw.hypotheses.map(hypBox));
+}
+
 /* ---------- limits and footer ---------- */
 const LIM = [
   'The city is synthetic and the water units are abstract. There is no pressure, hydraulics or pipe physics: a pipe either carries up to its capacity or is broken.',
@@ -711,6 +776,7 @@ $('foot').append(`Generated from the simulation engine on ${meta.generated}; ${m
   Object.assign(document.createElement('a'), {href: 'results/sensor_experiment.md', textContent: 'sensor experiment report'}), ', the ',
   Object.assign(document.createElement('a'), {href: 'results/margin_experiment.md', textContent: 'margin experiment report'}), ', the ',
   Object.assign(document.createElement('a'), {href: 'results/misrated_experiment.md', textContent: 'mis-rated meter report'}), ', the ',
+  Object.assign(document.createElement('a'), {href: 'results/sweep_experiment.md', textContent: 'rating sweep report'}), ', the ',
   Object.assign(document.createElement('a'), {href: 'DEVELOPMENT_LOG.md', textContent: 'development log'}), ', or the ',
   Object.assign(document.createElement('a'), {href: 'https://github.com/azizdaim/AquaGrid-AI', textContent: 'source on GitHub'}), '.');
 

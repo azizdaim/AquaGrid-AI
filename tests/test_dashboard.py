@@ -46,6 +46,8 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(self.data['margin'], margin)
         misrated = json.loads((ROOT / 'results' / 'misrated_experiment.json').read_text())
         self.assertEqual(self.data['misrated'], misrated)
+        sweep = json.loads((ROOT / 'results' / 'sweep_experiment.json').read_text())
+        self.assertEqual(self.data['sweep'], sweep)
 
     def test_text_colours_meet_wcag_aa(self):
         css = (ROOT / 'demo_template.html').read_text()
@@ -110,6 +112,7 @@ class PlainLanguageTests(unittest.TestCase):
         mean = lambda i, s: next(c['mean'] for c in hyp[i]['checks'] if c['scenario'] == s)
         text = ' '.join(card['text'] for card in self.data['headlines'])
         self.assertEqual(len(self.data['headlines']), 3)
+        self.assertIn(f"only the true {round(100 * self.data['sweep']['break_even'])}%", text)
         for value in [abs(mean('H2', 'drought')), abs(mean('H2', 'combined')),
                       mean('S3', 'combined'), abs(mean('M1', 'combined')), mean('R2', 'combined'),
                       max(abs(c['mean']) for c in hyp['H1']['checks'])]:

@@ -5,6 +5,10 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 ## [Unreleased]
 
 ### Added
+- The rating sweep: `python3 experiment.py --sweep` writes `results/sweep_experiment.md` and
+  `.json` (4,000 paired runs, plan in `EXPERIMENT.md`), with the curve and its break-even
+  (`aquagrid.experiment.break_even`). The viewer shows it as a two-panel chart with a table of
+  the numbers, and headline card 3 reports the break-even.
 - `run_simulation(..., rated_error=E)`: the meter error the agents believe (default: the true
   `sensor_error`, so earlier runs are unchanged). Experiment conditions may carry a fourth item,
   the rating; rows gain `rated`.

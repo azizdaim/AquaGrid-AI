@@ -247,6 +247,22 @@ Half a margin still beats none, but not the coordinator: the M11 fix depends on 
 the meters are. See the [mis-rated report](results/misrated_experiment.md); rerun with
 `python3 experiment.py --misrated`.
 
+### Rating sweep: how accurate must the rating be? (pre-registered)
+
+Meters truly off by up to ±20%; `safe_lifeline` believing 0 to 0.3 in steps of 0.05, against
+`coordinated`. 8 arms x 5 scenarios x 100 seeds = 4,000 paired runs.
+
+| | Hypothesis | Result |
+|---|---|---|
+| W1 | Believing 0.15 still beats `coordinated` on below-min hours | **Not supported**: drought +0.06 [-0.12, +0.23], combined +0.36 [+0.03, +0.68] |
+| W2 | Believing 0.30 serves within ±1 of believing 0.20 | **Supported** in all 5 scenarios (+0.03 to +0.06) |
+| W3 | Believing 0.30 has fewer below-min hours than believing 0.20 | **Not supported, reversed**: drought +0.20, combined +0.90 |
+
+Exploratory: the break-even rating is the true error, 0.2, and it is also the best; ratings
+above it still beat `coordinated` but by less. The curve's points at 0, 0.1 and 0.2 reproduce
+S3, R2 and M1. See the [sweep report](results/sweep_experiment.md); rerun with
+`python3 experiment.py --sweep`.
+
 ## 🛠️ Technology
 
 | Area | Tools / methods |
@@ -314,6 +330,7 @@ The suite covers routing, allocation, conservation of water, state separation an
 - [x] Faulty meter readings and a pre-registered sensor experiment
 - [x] A lifeline with a margin for meter error (fixes the one failed hypothesis)
 - [x] Meters worse than rated: the margin's fix does not survive (pre-registered, reported)
+- [x] Rating sweep: the margin works only at the true rating or above, and best at the truth
 - [x] A viewer non-specialists can follow: plain words, a guided tour, side-by-side strategies
 - [ ] Expand evaluation, testing, and deployment
 
