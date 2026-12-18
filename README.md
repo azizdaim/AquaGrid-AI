@@ -155,16 +155,24 @@ operation, inflow equals average demand.
 ### Offline viewer
 
 Open **`AquaGrid_Demo.html`** in a browser: one file, no install, no internet connection
-(fonts and data are embedded). It reads as a short report next to a blueprint of the city:
+(fonts and data are embedded). It reads as a short report next to a blueprint of the city,
+written so someone who does not know the code can follow it:
 
-- **The question** and the four hypotheses, with their verdicts.
+- **In plain words**: a short opening, then the research question and every hypothesis's verdict.
 - **The city**: reservoirs, junctions, districts and pipes, with a legend for every mark.
-- **Watch a crisis**: pick a scenario, policy and rationing setting, then step or play
-  through the 24-hour day. Pipe width shows water flowing, struck crosses show broken pipes,
-  meters show each district's share served; a table and the agents' decision log follow
-  each hour. All 50 combinations are precomputed engine runs (seed 0, no noise).
-- **Evidence**: each hypothesis as 95% intervals from the main experiment.
+- **Watch a crisis**: pick a crisis, strategy and rationing setting, then play the day or press
+  **Next moment** to jump between the hours where something changed, each with one or two
+  sentences generated from the run's data. A 24-hour strip, a district table and the agents'
+  own log follow each hour. All 50 combinations are precomputed engine runs (seed 0, no noise).
+- **Compare two strategies**: two maps on the same day, one hour slider, and a running count
+  of hours of shortage.
+- **Evidence**: three headline findings in plain words, then all five experiments' hypotheses,
+  each with a plain sentence, effect bars and the 95% intervals behind "Show the maths", and a
+  chart of the rating sweep.
 - **Limits** of the model.
+
+Strategies have everyday names on the page (e.g. *Central control room* for `coordinated`),
+with the code name beside them.
 
 Regenerate it (runs the tests first) with:
 

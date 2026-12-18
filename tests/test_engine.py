@@ -116,7 +116,7 @@ class RoutingRegressionTests(unittest.TestCase):
                 for t in h['transfers']:
                     self.assertTrue(all(n.startswith('J_') for n in t['path'][1:-1]), t['path'])
 
-    @unittest.expectedFailure  # Known limit of greedy allocation; should pass once M7 adds LP.
+    @unittest.expectedFailure  # Known limit: no policy here is an optimal (max-flow / LP) allocator.
     def test_greedy_can_miss_the_optimal_allocation(self):
         # The hospital's cheap route uses the only pipe District B can reach.
         nodes = [Node('R', 'R', 'reservoir', 0, 50, storage=100),
