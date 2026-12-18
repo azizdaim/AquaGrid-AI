@@ -9,17 +9,23 @@ into demo_template.html. The page makes no network requests.
 import base64
 import io
 import json
+import math
 import unittest
 from datetime import date
 from pathlib import Path
 
 from aquagrid import SCENARIOS, run_simulation
+from aquagrid.agents import MINIMUM_SHARE
 from aquagrid.model import make_city
 from aquagrid.experiment import MAIN_POLICIES as POLICIES  # playback: meters exact
 
 ROOT = Path(__file__).resolve().parent
 RATIONS = [None, 12]
 LOG_LINES = 8  # decision-log lines kept per hour; the page states the total
+NAMES = {'static': 'Fixed shares', 'greedy': 'First come, first served',
+         'coordinated': 'Central control room', 'decentralized': 'Neighbourhoods bargain',
+         'lifeline': 'Everyone gets a minimum first',
+         'safe_lifeline': 'Minimum first, allowing for bad meters'}
 
 
 def run_tests() -> dict:
@@ -57,6 +63,86 @@ def compact_hour(h: dict) -> dict:
     }
 
 
+def listing(names: list) -> str:
+    return names[0] if len(names) == 1 else ', '.join(names[:-1]) + ' and ' + names[-1]
+
+
+def story(prev, cur: dict, city) -> list:
+    """Plain sentences on what changed since the previous hour: at most two, the most important
+    first. Hour 0 is compared with a calm city, so the tour always opens on how the day starts."""
+    districts = [n for n in city.nodes.values() if n.kind == 'district']
+    reservoirs = [n for n in city.nodes.values() if n.kind == 'reservoir']
+    start = prev is None
+    if start:
+        prev = {'p': [0] * len(cur['p']), 'd': [[w, w] for _, w in cur['d']],
+                'r': [[s, s, s] for s, _, _ in cur['r']]}
+    label = lambda i: city.nodes[i].label
+    events = [f'The {label(p.a)}–{label(p.b)} pipe breaks.'
+              for p, was, now in zip(city.pipes, prev['p'], cur['p']) if was is not None and now is None]
+    events += [f'The {label(p.a)}–{label(p.b)} pipe is repaired.'
+               for p, was, now in zip(city.pipes, prev['p'], cur['p']) if was is None and now is not None]
+    for n, (g0, w0), (got, want) in zip(districts, prev['d'], cur['d']):
+        if n.critical and got < want and g0 >= w0:
+            events.append(f'The hospital gets only {round(100 * got / want)}% of what it needs.')
+        elif n.critical and got >= want and g0 < w0:
+            events.append('The hospital is fully supplied again.')
+    events += [f'{n.label} runs dry.' for n, was, now in zip(reservoirs, prev['r'], cur['r'])
+               if was[2] > 0 and now[2] == 0]
+    short = lambda d: [n.label for n, (got, want) in zip(districts, d)
+                       if not n.critical and got < math.ceil(MINIMUM_SHARE * want)]
+    before, after = short(prev['d']), short(cur['d'])
+    new = [n for n in after if n not in before]
+    back = [n for n in before if n not in after]
+    if new:
+        events.append(f'{listing(new)} {"gets" if len(new) == 1 else "get"} less than half of what '
+                      f'{"it needs" if len(new) == 1 else "they need"}.')
+    if back:
+        events.append(f'{listing(back)} {"is" if len(back) == 1 else "are"} back above half.')
+    for n, was, now in zip(reservoirs, prev['r'], cur['r']):
+        if now[1] < now[0] and was[1] >= was[0]:
+            events.append(f'{n.label} starts holding water back for later hours.')
+    if start:
+        return ['The day begins.', events[0] if events else
+                f'The city gets {cur["m"][2]:.0f}% of the water it needs.']
+    if not events:
+        return [f'A quiet hour: the city gets {cur["m"][2]:.0f}% of the water it needs.']
+    return events[:2]
+
+
+def one(x: float) -> str:
+    """One decimal, halves rounded up like the page's JavaScript toFixed (Python rounds 3.25 to 3.2)."""
+    return f'{math.floor(abs(x) * 10 + 0.5) / 10:.1f}'
+
+
+def headlines(evidence: dict, sensor: dict, margin: dict) -> list:
+    """The three findings a non-specialist should leave with, in plain words, from the results."""
+    hyp = {h['id']: h for d in (evidence, sensor, margin) for h in d['hypotheses']}
+    # The wording below states these verdicts: refuse to export rather than mislabel the page.
+    if not (all(hyp[i]['supported'] for i in ('H1', 'H2', 'M1', 'M2', 'M3'))
+            and not hyp['S3']['supported']):
+        raise ValueError('results changed: rewrite the headline cards before exporting')
+    mean = lambda i, s: next(c['mean'] for c in hyp[i]['checks'] if c['scenario'] == s)
+    gap = max(abs(c['mean']) for c in hyp['H1']['checks'])
+    first, safe = f'“{NAMES["lifeline"]}”', round(100 * sensor['sensor_error'])
+    return [
+        {'ids': ['H1'], 'title': 'Bargaining works as well as a control room',
+         'text': f'Neighbourhoods bargaining with the reservoirs among themselves got as much water '
+                 f'to people as one central control room that sees the whole city: on every measure, '
+                 f'at most {one(gap)} percentage points apart on average.'},
+        {'ids': ['H2'], 'title': 'In a crisis, a minimum for everyone comes first',
+         'text': f'Giving every neighbourhood half of what it needs before anyone gets more ({first}) '
+                 f'cut the hours of shortage by about {one(mean("H2", "drought"))} a day in a drought '
+                 f'and {one(mean("H2", "combined"))} a day in the combined crisis, compared with '
+                 f'the control room.'},
+        {'ids': ['S3', 'M1', 'M2', 'M3'], 'title': 'Faulty meters broke it; a safety margin fixed it',
+         'text': f'When water meters read up to {safe}% wrong, {first} did worse than the control room: '
+                 f'{one(mean("S3", "combined"))} more hours of shortage a day in the combined crisis. '
+                 f'Aiming each minimum a little higher to allow for the error fixed it: '
+                 f'{one(mean("M1", "combined"))} fewer hours than the control room, while serving '
+                 f'the same total water (within {one(max(abs(c["mean"]) for c in hyp["M3"]["checks"]))} points).'},
+    ]
+
+
 def build_data() -> dict:
     city = make_city()
     runs = {}
@@ -64,7 +150,13 @@ def build_data() -> dict:
         for policy in POLICIES:
             for ration in RATIONS:
                 history = run_simulation(key, 24, policy=policy, ration_horizon=ration)['history']
-                runs[f'{key}|{policy}|{ration or 0}'] = [compact_hour(h) for h in history]
+                hours = [compact_hour(h) for h in history]
+                for i, hour in enumerate(hours):
+                    hour['s'] = story(hours[i - 1] if i else None, hour, city)
+                    hour['k'] = not hour['s'][0].startswith('A quiet hour')
+                runs[f'{key}|{policy}|{ration or 0}'] = hours
+    evidence, sensor, margin = (json.loads((ROOT / 'results' / f'{name}_experiment.json').read_text())
+                                for name in ('main', 'sensor', 'margin'))
     return {
         'nodes': [{'id': n.id, 'label': n.label, 'kind': n.kind, 'x': n.x, 'y': n.y,
                    'critical': n.critical} for n in city.nodes.values()],
@@ -75,10 +167,10 @@ def build_data() -> dict:
                                       for n in city.nodes.values() if n.kind == 'reservoir'}}
                       for k, v in SCENARIOS.items()},
         'policies': list(POLICIES),
+        'names': NAMES,
         'runs': runs,
-        'evidence': json.loads((ROOT / 'results' / 'main_experiment.json').read_text()),
-        'sensor': json.loads((ROOT / 'results' / 'sensor_experiment.json').read_text()),
-        'margin': json.loads((ROOT / 'results' / 'margin_experiment.json').read_text()),
+        'evidence': evidence, 'sensor': sensor, 'margin': margin,
+        'headlines': headlines(evidence, sensor, margin),
     }
 
 

@@ -334,3 +334,28 @@ such hours a day. Worst district %: small, mixed differences.
 
 **Follow-ups:** mis-rated meters (agents believe ±10% when it is ±20%), a decentralized safe
 lifeline, meter bias and dropouts.
+
+## Milestone 12: A viewer a non-specialist can follow (2026-12-18)
+
+Design settled in a grilling session (13 decisions). No change to the simulation, the
+experiments or the results.
+
+- Plain names on screen (Fixed shares, First come first served, Central control room,
+  Neighbourhoods bargain, Everyone gets a minimum first), the code name in small type.
+  "Below-minimum hours" is "hours of shortage", defined once under the headline cards.
+- The tour's sentences are written by `export_demo.story` from hour-to-hour changes (pipe
+  breaks and repairs, the hospital, reservoirs running dry, neighbourhoods dropping below half,
+  rationing). Generated, not hand-written, so they cannot describe something the run did not
+  do; tests tie them to the data. A typical day has about three key moments, not the 5-8
+  first estimated.
+- Side-by-side opens on the drought, not the combined crisis as planned: in the one scripted
+  day the combined crisis ends nearly level (30 vs 28 hours of shortage), the drought 8 vs 0.
+  It is labelled as one example day; the evidence is the 100-day experiment.
+- The first headline card draft ("working together beats each neighbourhood for itself") was
+  not a tested claim and was replaced by H1's. Headline numbers round halves up, like the
+  page's JavaScript, after the two disagreed on 3.25.
+
+**Verified:** 105 tests run, 104 pass, 1 expected failure. Headless Chrome at 1440 px and 390 px;
+"Next moment", the comparison controls and "Show the maths" exercised by a scripted click
+probe. Keyboard use relies on native buttons, selects and details; not tested with a screen
+reader.

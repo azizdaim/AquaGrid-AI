@@ -5,6 +5,12 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 ## [Unreleased]
 
 ### Added
+- The offline viewer explains itself to non-specialists: a plain-words opening, everyday names
+  for every strategy (code name shown beside it), a "Next moment" tour whose sentences are
+  generated from each run's data at export (`export_demo.story`), a side-by-side comparison of
+  two strategies on the same day, three headline result cards built from the results JSON
+  (`export_demo.headlines`, which refuses to export if the verdicts it states change), and
+  every finding in plain words with the statistics behind "Show the maths".
 - The offline viewer shows the margin experiment (M1-M3) in its Evidence section.
 - `safe_lifeline` policy: lifeline whose minimums leave a margin for meter error,
   `DistrictAgent.safe_minimum()` = ceil(half the reading / (1 - rated error)), never above the

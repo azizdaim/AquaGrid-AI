@@ -65,5 +65,53 @@ class DashboardTests(unittest.TestCase):
                 self.assertGreaterEqual(contrast(text, ground), 4.5)
 
 
+class PlainLanguageTests(unittest.TestCase):
+    """Milestone 12: the page explains itself to someone who does not know the code."""
+
+    @classmethod
+    def setUpClass(cls):
+        cls.data = export_demo.build_data()
+
+    def test_every_strategy_has_a_plain_name(self):
+        for policy in self.data['policies'] + ['safe_lifeline']:
+            self.assertTrue(self.data['names'].get(policy), policy)
+
+    def test_tour_says_a_pipe_breaks_exactly_when_one_does(self):
+        for key, hours in self.data['runs'].items():
+            for h, hour in enumerate(hours):
+                before = hours[h - 1]['p'] if h else [0] * len(hour['p'])
+                broke = any(a is not None and b is None for a, b in zip(before, hour['p']))
+                with self.subTest(run=key, hour=h):
+                    self.assertEqual(broke, any('breaks' in s for s in hour['s']))
+
+    def test_tour_steps_are_short_and_quiet_hours_are_not_steps(self):
+        for hours in self.data['runs'].values():
+            self.assertTrue(hours[0]['k'])  # the tour starts at the beginning of the day
+            for hour in hours:
+                self.assertTrue(1 <= len(hour['s']) <= 2)
+                self.assertEqual(hour['k'], not hour['s'][0].startswith('A quiet hour'))
+
+    def test_tour_hospital_sentences_match_the_numbers(self):
+        hospital = [n['critical'] for n in self.data['nodes'] if n['kind'] == 'district'].index(True)
+        for hours in self.data['runs'].values():
+            for hour in hours:
+                got, want = hour['d'][hospital]
+                for s in hour['s']:
+                    if 'hospital is fully supplied' in s:
+                        self.assertGreaterEqual(got, want)
+                    if 'hospital gets only' in s:
+                        self.assertIn(f'{round(100 * got / want)}%', s)
+
+    def test_headline_numbers_are_the_experiments(self):
+        hyp = {h['id']: h for d in ('evidence', 'sensor', 'margin') for h in self.data[d]['hypotheses']}
+        mean = lambda i, s: next(c['mean'] for c in hyp[i]['checks'] if c['scenario'] == s)
+        text = ' '.join(card['text'] for card in self.data['headlines'])
+        self.assertEqual(len(self.data['headlines']), 3)
+        for value in [abs(mean('H2', 'drought')), abs(mean('H2', 'combined')),
+                      mean('S3', 'combined'), abs(mean('M1', 'combined')),
+                      max(abs(c['mean']) for c in hyp['H1']['checks'])]:
+            self.assertIn(export_demo.one(value), text)
+
+
 if __name__ == '__main__':
     unittest.main()

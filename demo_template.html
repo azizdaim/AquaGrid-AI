@@ -39,14 +39,14 @@ a:hover{text-decoration-thickness:2px}
 .sheet span:last-child{color:var(--on-print-2);letter-spacing:.08em}
 .drawing{flex:1;min-height:0;padding:6px 18px 0}
 .drawing svg{width:100%;height:100%;display:block}
-.tb{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.5fr);border-top:1.5px solid var(--on-print);margin:0 28px 24px;border-left:1.5px solid var(--on-print)}
+.tb{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1.5fr) minmax(0,.8fr) minmax(0,1.5fr);border-top:1.5px solid var(--on-print);margin:0 28px 24px;border-left:1.5px solid var(--on-print)}
 .cell{border-right:1.5px solid var(--on-print);border-bottom:1.5px solid var(--on-print);padding:8px 12px 10px;min-width:0}
 .cell label,.cell .k{display:block;font:600 12px/1.2 var(--draft);letter-spacing:.12em;text-transform:uppercase;color:var(--on-print-2);margin-bottom:4px}
-.cell select{width:100%;appearance:none;background:transparent;color:var(--on-print);border:0;border-bottom:1px solid var(--rule-print);
+.cell select,.mini select{width:100%;appearance:none;background:transparent;color:var(--on-print);border:0;border-bottom:1px solid var(--rule-print);
   font:600 17px/1.3 var(--draft);padding:2px 18px 2px 0;cursor:pointer;
   background-image:linear-gradient(45deg,transparent 50%,#fff 50%),linear-gradient(135deg,#fff 50%,transparent 50%);
   background-position:calc(100% - 9px) 55%,calc(100% - 4px) 55%;background-size:5px 5px;background-repeat:no-repeat}
-.cell select option{color:var(--ink);background:var(--paper)}
+.cell select option,.mini select option{color:var(--ink);background:var(--paper)}
 .clock{display:flex;align-items:center;gap:10px}
 .clock output{font:700 28px/1 var(--draft);font-variant-numeric:tabular-nums;min-width:4.2ch}
 .btn{display:inline-grid;place-items:center;width:38px;height:38px;border:1.5px solid var(--on-print);background:transparent;color:var(--on-print);cursor:pointer;padding:0}
@@ -63,7 +63,7 @@ input[type=range]{width:100%;margin:10px 0 0;accent-color:#fff;cursor:pointer}
 .broken .pipe-base{stroke-dasharray:7 7;stroke-opacity:.55}
 .x{stroke:var(--on-print);stroke-width:3.5;stroke-linecap:square}
 @media (prefers-reduced-motion:no-preference){
-  body.playing .flow{animation:flow var(--dur,2s) linear infinite}
+  .playing .flow{animation:flow var(--dur,2s) linear infinite}
 }
 @keyframes flow{to{stroke-dashoffset:-28}}
 .lbl{font:600 22px var(--draft);fill:var(--on-print);letter-spacing:.02em}
@@ -120,6 +120,38 @@ td.r,th.r{text-align:right}
 .ci-row svg{width:100%;height:22px;display:block}
 .ci-row .n{text-align:right;font-variant-numeric:tabular-nums;color:var(--ink-2)}
 .ci-axis{font:500 13px var(--draft);color:var(--ink-2);display:grid;grid-template-columns:minmax(9rem,13rem) 1fr 8.5rem;gap:12px;padding:6px 0 2px}
+.story{display:flex;gap:16px;align-items:center;margin:0 28px 14px;padding:12px 14px;border:1.5px solid var(--on-print);background:var(--print-deep);min-height:5.4em}
+.story p{margin:0;flex:1;font:400 17px/1.45 var(--read)}
+.story .when{display:block;font:700 13px/1.4 var(--draft);letter-spacing:.12em;text-transform:uppercase;color:var(--on-print-2)}
+.next{flex:none;font:700 15px/1 var(--draft);letter-spacing:.04em;padding:11px 14px;border:1.5px solid var(--on-print);background:var(--on-print);color:var(--print);cursor:pointer}
+.next:hover{background:var(--on-print-2)}
+.code{display:block;font:12px/1.3 var(--mono);color:var(--on-print-2);margin-top:4px}
+.plain{font-size:21px;line-height:1.55}
+.rqk{font:600 13px var(--draft);letter-spacing:.12em;text-transform:uppercase;color:var(--ink-2);margin:28px 0 6px}
+h1.rq{font-size:22px;line-height:1.3}
+.cards{display:grid;gap:14px;margin:8px 0 10px}
+.card{border:1.5px solid var(--ink);border-left:6px solid var(--print);background:var(--paper-2);padding:14px 16px 12px}
+.card h3{margin:0 0 6px;font:700 21px/1.25 var(--draft);letter-spacing:.01em}
+.card p{margin:0 0 8px}
+.card .src{font:600 13px var(--draft);letter-spacing:.08em;text-transform:uppercase}
+details{margin-top:10px}
+summary{cursor:pointer;font:600 14px var(--draft);letter-spacing:.08em;text-transform:uppercase;color:var(--blue);padding:4px 0}
+.eff{margin:8px 0 0}
+.eff-row{display:grid;grid-template-columns:8.5rem 1fr;gap:4px 12px;align-items:center;padding:4px 0;font:500 15px/1.3 var(--draft)}
+.eff-row .bar{display:flex;align-items:center;gap:10px;min-width:0}
+.eff-row .bar i{display:block;height:12px;background:var(--blue);flex:none}
+.eff-row .bar i.no{background:var(--rust)}
+.cmpbox{margin-top:18px;padding-top:12px;color:var(--on-print);background:var(--print) radial-gradient(rgba(255,255,255,.06) 1px,transparent 1.2px) 0 0/5px 5px}
+.cmpbox .tb{margin:0 12px 14px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.cmpbox .tb .cell:last-child{grid-column:auto}
+.minis{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:0 12px 12px}
+.mini{margin:0;min-width:0}
+.mini figcaption{font:700 17px/1.25 var(--draft);min-height:2.5em}
+.mini svg{width:100%;height:auto;display:block}
+.mini .lbl{font-size:44px}.mini .lbl2{display:none}
+.tally{margin:4px 0 0;font:500 15px/1.35 var(--draft);color:var(--on-print-2)}
+.tally b{font-size:24px;color:var(--on-print);font-variant-numeric:tabular-nums}
+@media (max-width:640px){.minis,.cmpbox .tb{grid-template-columns:1fr}.mini figcaption{min-height:0}.story{flex-direction:column;align-items:stretch;margin:0 16px 14px}.eff-row{grid-template-columns:1fr}}
 @media (max-width:640px){.lbl{font-size:40px}.lbl2{display:none}.tag{white-space:normal}.tag svg{flex:none}.strip .ax{font-size:26px}.strip .odd{display:none}}
 @media (max-width:640px){.ci-row,.ci-axis{grid-template-columns:1fr 7.5rem}.ci-row svg{grid-column:1/-1;grid-row:2}.ci-axis span:first-child{display:none}}
 h3.sub{font:700 20px/1.3 var(--draft);letter-spacing:.02em;margin:48px 0 8px}
@@ -145,11 +177,12 @@ footer{margin-top:56px;padding-top:14px;border-top:1.5px solid var(--ink);font-s
 <aside class="print" aria-label="Network drawing and playback">
   <div class="sheet"><span>AquaGrid AI · Works drawing</span><span>Synthetic city · abstract water units</span></div>
   <div class="drawing"><svg id="net" viewBox="0 0 1000 960" role="img" aria-labelledby="net-title"><title id="net-title">City water network</title></svg></div>
+  <div class="story"><p id="story"></p><button class="next" id="next" type="button">Next moment →</button></div>
   <div class="tb">
-    <div class="cell"><label for="sc">Scenario</label><select id="sc"></select></div>
-    <div class="cell"><label for="po">Policy</label><select id="po"></select></div>
-    <div class="cell"><label for="ra">Rationing</label><select id="ra"><option value="0">Off</option><option value="12">12-hour forecast</option></select></div>
-    <div class="cell"><span class="k" id="hour-k">Hour of the scripted day</span>
+    <div class="cell"><label for="sc">Crisis</label><select id="sc"></select></div>
+    <div class="cell"><label for="po">Strategy</label><select id="po"></select><span class="code" id="po-code"></span></div>
+    <div class="cell"><label for="ra">Save water for later</label><select id="ra"><option value="0">No</option><option value="12">Yes (12-hour forecast)</option></select></div>
+    <div class="cell"><span class="k" id="hour-k">Hour of the example day</span>
       <div class="clock">
         <output id="clock" for="hr" aria-labelledby="hour-k">06:00</output>
         <button class="btn" id="back" type="button" aria-label="Previous hour"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M3 2v12M13 2 5 8l8 6z" fill="currentColor" stroke="currentColor" stroke-width="1.5"/></svg></button>
@@ -163,36 +196,65 @@ footer{margin-top:56px;padding-top:14px;border-top:1.5px solid var(--ink);font-s
 
 <main class="report">
   <header class="head"><span class="mark">AquaGrid AI</span>
-    <nav aria-label="Sections"><a href="#question">Question</a><a href="#city">City</a><a href="#crisis">Crisis</a><a href="#evidence">Evidence</a><a href="#limits">Limits</a></nav>
+    <nav aria-label="Sections"><a href="#question">Question</a><a href="#city">City</a><a href="#crisis">Crisis</a><a href="#compare">Compare</a><a href="#evidence">Evidence</a><a href="#limits">Limits</a></nav>
   </header>
 
   <section id="question" aria-labelledby="q-h">
-    <div class="h2row"><span class="h2like">The question</span><span class="sheetno">Sheet 1 of 5</span></div>
-    <h1 id="q-h">How can cooperative multi-agent decision-making improve water distribution and crisis response under resource constraints and infrastructure failures?</h1>
+    <div class="h2row"><span class="h2like">In plain words</span><span class="sheetno">Sheet 1 of 6</span></div>
+    <p class="plain" id="plain"></p>
+    <p class="rqk">The research question</p>
+    <h1 id="q-h" class="rq">How can cooperative multi-agent decision-making improve water distribution and crisis response under resource constraints and infrastructure failures?</h1>
     <p class="lede" id="lede"></p>
     <div class="rows" id="rows"></div>
   </section>
 
   <section id="city" aria-labelledby="city-h">
-    <div class="h2row"><h2 id="city-h">The city</h2><span class="sheetno">Sheet 2 of 5</span></div>
+    <div class="h2row"><h2 id="city-h">The city</h2><span class="sheetno">Sheet 2 of 6</span></div>
     <p id="city-p"></p>
     <div class="legend" id="legend"></div>
   </section>
 
   <section id="crisis" aria-labelledby="crisis-h">
-    <div class="h2row"><h2 id="crisis-h">Watch a crisis</h2><span class="sheetno">Sheet 3 of 5</span></div>
+    <div class="h2row"><h2 id="crisis-h">Watch a crisis</h2><span class="sheetno">Sheet 3 of 6</span></div>
     <p id="crisis-p"></p>
     <div class="status" id="status" aria-live="polite"></div>
     <div class="strip" id="strip"></div>
     <p class="cap" id="strip-cap"></p>
-    <table aria-label="Districts this hour"><thead><tr><th>District</th><th class="r">Demand</th><th class="r">Delivered</th><th class="r">Served</th><th>Mark</th></tr></thead><tbody id="dist"></tbody></table>
-    <h3>Decision log for this hour</h3>
+    <table aria-label="Neighbourhoods this hour"><thead><tr><th>Neighbourhood</th><th class="r">Needs</th><th class="r">Got</th><th class="r">Share</th><th>Mark</th></tr></thead><tbody id="dist"></tbody></table>
+    <h3>The agents' own notes for this hour</h3>
     <ul class="log" id="log"></ul>
     <p class="cap" id="log-cap"></p>
   </section>
 
+  <section id="compare" aria-labelledby="cmp-h">
+    <div class="h2row"><h2 id="cmp-h">Compare two strategies</h2><span class="sheetno">Sheet 4 of 6</span></div>
+    <p id="cmp-p"></p>
+    <div class="cmpbox">
+      <div class="minis">
+        <figure class="mini"><figcaption id="a-name"></figcaption><svg id="net-a" viewBox="0 0 1000 960" role="img" aria-labelledby="a-name"></svg><p class="tally" id="a-tally"></p></figure>
+        <figure class="mini"><figcaption id="b-name"></figcaption><svg id="net-b" viewBox="0 0 1000 960" role="img" aria-labelledby="b-name"></svg><p class="tally" id="b-tally"></p></figure>
+      </div>
+      <div class="tb">
+        <div class="cell"><label for="c-a">First map</label><select id="c-a"></select></div>
+        <div class="cell"><label for="c-b">Second map</label><select id="c-b"></select></div>
+        <div class="cell"><label for="c-sc">Crisis</label><select id="c-sc"></select></div>
+        <div class="cell"><span class="k" id="c-hour-k">Hour</span>
+          <div class="clock">
+            <output id="c-clock" for="c-hr" aria-labelledby="c-hour-k">23:00</output>
+            <button class="btn play" id="c-play" type="button" aria-label="Play both days"><svg viewBox="0 0 16 16" aria-hidden="true"><path id="c-play-icon" d="M4 2l10 6-10 6z" fill="currentColor"/></svg></button>
+          </div>
+          <input type="range" id="c-hr" min="0" max="23" step="1" value="23" aria-label="Hour of the day, both maps">
+        </div>
+      </div>
+    </div>
+    <p class="cap" id="cmp-cap"></p>
+  </section>
+
   <section id="evidence" aria-labelledby="ev-h">
-    <div class="h2row"><h2 id="ev-h">Evidence</h2><span class="sheetno">Sheet 4 of 5</span></div>
+    <div class="h2row"><h2 id="ev-h">Evidence</h2><span class="sheetno">Sheet 5 of 6</span></div>
+    <div class="cards" id="headlines"></div>
+    <p class="cap" id="unit-note"></p>
+    <h3 class="sub">Every finding</h3>
     <p id="ev-p"></p>
     <div id="hyps"></div>
     <h3 class="sub" id="meters">With faulty meters</h3>
@@ -204,7 +266,7 @@ footer{margin-top:56px;padding-top:14px;border-top:1.5px solid var(--ink);font-s
   </section>
 
   <section id="limits" aria-labelledby="lim-h">
-    <div class="h2row"><h2 id="lim-h">Limits</h2><span class="sheetno">Sheet 5 of 5</span></div>
+    <div class="h2row"><h2 id="lim-h">Limits</h2><span class="sheetno">Sheet 6 of 6</span></div>
     <ul class="limits" id="lim"></ul>
   </section>
 
@@ -226,27 +288,48 @@ const WORD = ['zero', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'ei
 const w = n => WORD[n] || fmt(n);
 const cap = t => t.charAt(0).toUpperCase() + t.slice(1);
 const hh = h => String(h).padStart(2, '0') + ':00';
+const NAME = DATA.names;
 const POLICY = {
-  static: 'Static sends each district water along one fixed route, in a fixed order, and never reroutes.',
-  greedy: 'Greedy reroutes with A* and fills each district completely, highest priority first.',
-  coordinated: 'Coordinated: one coordinator that sees the whole city serves critical districts first, then gives everyone 20-unit turns.',
-  decentralized: 'Decentralized: districts announce what they need, reservoirs bid with what they hold, and districts accept the cheapest bids (Contract Net).',
-  lifeline: 'Lifeline: critical districts first, then every district up to half its demand, then the rest by priority.'
+  static: 'Fixed shares: each neighbourhood gets water along one fixed route, in a fixed order. Nobody reroutes when a pipe breaks.',
+  greedy: 'First come, first served: the most important neighbourhood is filled completely, then the next, and so on, finding a way around broken pipes.',
+  coordinated: 'Central control room: one planner that sees the whole city serves the hospital first, then shares the rest out in small turns.',
+  decentralized: 'Neighbourhoods bargain: each neighbourhood says what it needs, the reservoirs offer water, and each takes the cheapest offer. Nobody sees the whole city.',
+  lifeline: 'Everyone gets a minimum first: the hospital first, then every neighbourhood up to half of what it needs, and only then the extras.'
 };
-const SHORT = {normal: 'Normal', pipe_failure: 'Pipe failure', drought: 'Drought', demand_spike: 'Demand spike', combined: 'Combined crisis'};
-const METRIC = {served_pct: 'served', hospital_pct: 'hospital served', worst_hour_pct: 'worst hour',
-  below_min_hours: 'below-minimum hours'};
+const SHORT = {normal: 'Normal day', pipe_failure: 'Hospital pipe breaks', drought: 'Drought', demand_spike: 'Demand surge', combined: 'Everything at once'};
+const SCEN = {
+  normal: 'An ordinary day: every pipe works and the reservoirs are full.',
+  pipe_failure: 'The main pipe to the hospital breaks at 06:00 and is repaired at 14:00.',
+  drought: 'A drought: the reservoirs hold only 65% of their usual water.',
+  demand_spike: 'Every neighbourhood needs 40% more water than usual.',
+  combined: 'Everything at once: less water, higher demand, and the hospital\'s main pipe breaks at 06:00 for the rest of the day.'
+};
+const METRIC = {served_pct: 'water served', hospital_pct: 'hospital served', worst_hour_pct: 'worst hour',
+  below_min_hours: 'hours of shortage'};
+const TITLE = {
+  H1: '“Neighbourhoods bargain” serves as much water as the central control room',
+  H2: '“Everyone gets a minimum first” means fewer hours of shortage than the control room',
+  H3: 'Saving water for later makes the worst hour better, but serves a little less overall',
+  H4: 'The control room gets more water to the hospital than “Fixed shares”',
+  S1: 'Faulty meters make the control room serve less water',
+  S2: 'With faulty meters, bargaining still matches the control room',
+  S3: 'With faulty meters, “minimum first” still beats the control room on shortage',
+  S4: 'With faulty meters, the control room still gets more water to the hospital',
+  M1: 'With a safety margin, “minimum first” beats the control room on shortage again',
+  M2: 'The safety margin cuts hours of shortage compared with plain “minimum first”',
+  M3: 'The safety margin costs almost nothing in water served'
+};
 const PLAIN = {
-  H1: 'Districts and reservoirs negotiating on their own delivered as much water as one coordinator that sees the whole city.',
-  H2: 'Guaranteeing every district half its demand before anyone gets extras cut the hours any district fell below that line.',
+  H1: 'Neighbourhoods and reservoirs bargaining on their own delivered as much water as one control room that sees the whole city.',
+  H2: 'Guaranteeing every neighbourhood half of what it needs before anyone gets extras cut the hours any neighbourhood fell below that line.',
   H3: 'Holding water back for later hours raised the worst hour of the day, at a small cost in total water delivered.',
-  H4: 'Rerouting around a broken pipe kept far more water reaching the hospital than fixed routes did.',
-  S1: 'Meters off by up to 20% cost the coordinator water served in every scenario: water sent on an over-reading meter is wasted, and an under-reading district asks for too little.',
-  S2: 'Negotiating districts and reservoirs still matched the single coordinator: meter errors did not compound across negotiation rounds.',
-  S3: 'Reversed: with faulty meters, lifeline had more below-minimum hours than coordinated. Lifeline stops at half of what the meter reads, so an under-reading meter leaves a district just below its true half, while coordinated keeps sharing past the line. (That explanation comes from an exploratory check, not a tested claim.)',
-  S4: 'Rerouting still kept far more water reaching the hospital than fixed routes did.',
-  M1: 'With the margin, lifeline again had fewer below-minimum hours than coordinated: the S3 reversal is gone.',
-  M2: 'The margin cut lifeline\'s below-minimum hours sharply. Most that remain are districts a broken or full pipe cut off, which no target can fix (an exploratory count, not a tested claim).',
+  H4: 'Finding a way around a broken pipe kept far more water reaching the hospital than fixed routes did.',
+  S1: 'Meters off by up to 20% cost the control room water in every crisis: water sent on a meter that reads too high is wasted, and a neighbourhood whose meter reads too low asks for too little.',
+  S2: 'Bargaining neighbourhoods still matched the control room: meter errors did not pile up over rounds of bargaining.',
+  S3: 'Reversed: with faulty meters, “minimum first” had more hours of shortage than the control room. It stops at half of what the meter says, so a meter reading low leaves a neighbourhood just under its true half, while the control room keeps sharing past that line. (That explanation comes from an exploratory check, not a tested claim.)',
+  S4: 'Finding a way around the broken pipe still kept far more water reaching the hospital than fixed routes did.',
+  M1: 'Aiming each minimum a little higher, to allow for meter error, put “minimum first” ahead of the control room again: the reversal is gone.',
+  M2: 'The margin cut hours of shortage sharply. Most that remain are neighbourhoods a broken or full pipe cut off, which no target can fix (an exploratory count, not a tested claim).',
   M3: 'The margin cost nothing measurable in total water served: it moves water from extras to minimums, it does not use more.'
 };
 const nodes = DATA.nodes, byId = Object.fromEntries(nodes.map(n => [n.id, n]));
@@ -254,50 +337,82 @@ const districts = nodes.filter(n => n.kind === 'district'), reservoirs = nodes.f
 const X = x => 150 + x * 7.2, Y = y => 70 + (100 - y) * 8.4;
 const state = {sc: 'pipe_failure', po: 'coordinated', ra: '0', hour: 6, timer: null};
 
-/* ---------- drawing ---------- */
-const svg = $('net');
-const defs = el('defs', {}, svg);
-const hatch = el('pattern', {id: 'hatch', width: 8, height: 8, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)'}, defs);
-el('line', {x1: 0, y1: 0, x2: 0, y2: 8, stroke: '#fff', 'stroke-width': 2.5}, hatch);
-const gPipes = el('g', {}, svg), gNodes = el('g', {}, svg);
-const pipeEls = DATA.pipes.map(([a, b, cap]) => {
-  const A = byId[a], B = byId[b], g = el('g', {}, gPipes);
-  const coords = {x1: X(A.x), y1: Y(A.y), x2: X(B.x), y2: Y(B.y)};
-  el('line', {...coords, class: 'pipe-base', 'stroke-width': 1 + cap / 110}, g);
-  const flow = el('line', {...coords, class: 'flow'}, g);
-  const mx = (coords.x1 + coords.x2) / 2, my = (coords.y1 + coords.y2) / 2;
-  const x = el('path', {d: `M${mx - 11} ${my - 11}l22 22M${mx + 11} ${my - 11}l-22 22`, class: 'x', visibility: 'hidden'}, g);
-  return {g, flow, x, coords, cap};
-});
-const resEls = reservoirs.map(n => {
-  const g = el('g', {}, gNodes), w = 56, h = 84, x = X(n.x) - w / 2, y = Y(n.y) - h / 2;
-  el('rect', {x, y, width: w, height: h, fill: 'var(--print-deep)'}, g);
-  const fill = el('rect', {x, y, width: w, height: h, fill: 'var(--print-water)', class: 'tank-fill'}, g);
-  const held = el('rect', {x, y, width: w, height: 0, fill: 'url(#hatch)'}, g);
-  el('rect', {x, y, width: w, height: h, fill: 'none', stroke: '#fff', 'stroke-width': 2.5}, g);
-  const name = el('text', {x: x - 14, y: y + 22, 'text-anchor': 'end', class: 'lbl'}, g);
-  name.textContent = n.label.replace(' Reservoir', '');
-  const level = el('text', {x: x - 14, y: y + 48, 'text-anchor': 'end', class: 'lbl2'}, g);
-  const note = el('text', {x: x - 14, y: y + 72, 'text-anchor': 'end', class: 'lbl2'}, g);
-  return {fill, held, level, note, x, y, h};
-});
-nodes.filter(n => n.kind === 'junction').forEach(n => el('circle', {cx: X(n.x), cy: Y(n.y), r: 8, fill: '#fff'}, gNodes));
-const distEls = districts.map(n => {
-  const g = el('g', {}, gNodes), cx = X(n.x), cy = Y(n.y);
-  const ring = el('circle', {cx, cy, r: 24, fill: 'none', stroke: '#fff', 'stroke-width': 2, 'stroke-dasharray': '4 5', visibility: 'hidden'}, g);
-  el('circle', {cx, cy, r: 15, fill: 'var(--print)', stroke: '#fff', 'stroke-width': 3}, g);
-  if (n.critical) el('path', {d: `M${cx - 7} ${cy}h14M${cx} ${cy - 7}v14`, stroke: '#fff', 'stroke-width': 3.5}, g);
-  const name = el('text', {x: cx + 32, y: cy - 4, class: 'lbl'}, g);
-  name.textContent = n.label;
-  el('rect', {x: cx + 32, y: cy + 8, width: 110, height: 9, fill: 'none', stroke: '#fff', 'stroke-width': 1.5}, g);
-  const meter = el('rect', {x: cx + 32, y: cy + 8, width: 110, height: 9, fill: '#fff', class: 'meter-fill'}, g);
-  const pct = el('text', {x: cx + 152, y: cy + 18, class: 'lbl2'}, g);
-  return {ring, meter, pct};
-});
+/* ---------- drawing: one function draws the main map and both comparison maps ---------- */
+function makeMap(svg, tag) {
+  const defs = el('defs', {}, svg);
+  const hatch = el('pattern', {id: 'hatch' + tag, width: 8, height: 8, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)'}, defs);
+  el('line', {x1: 0, y1: 0, x2: 0, y2: 8, stroke: '#fff', 'stroke-width': 2.5}, hatch);
+  const gPipes = el('g', {}, svg), gNodes = el('g', {}, svg);
+  const pipeEls = DATA.pipes.map(([a, b, cap]) => {
+    const A = byId[a], B = byId[b], g = el('g', {}, gPipes);
+    const coords = {x1: X(A.x), y1: Y(A.y), x2: X(B.x), y2: Y(B.y)};
+    el('line', {...coords, class: 'pipe-base', 'stroke-width': 1 + cap / 110}, g);
+    const flow = el('line', {...coords, class: 'flow'}, g);
+    const mx = (coords.x1 + coords.x2) / 2, my = (coords.y1 + coords.y2) / 2;
+    const x = el('path', {d: `M${mx - 11} ${my - 11}l22 22M${mx + 11} ${my - 11}l-22 22`, class: 'x', visibility: 'hidden'}, g);
+    return {g, flow, x, coords, cap};
+  });
+  const resEls = reservoirs.map(n => {
+    const g = el('g', {}, gNodes), w = 56, h = 84, x = X(n.x) - w / 2, y = Y(n.y) - h / 2;
+    el('rect', {x, y, width: w, height: h, fill: 'var(--print-deep)'}, g);
+    const fill = el('rect', {x, y, width: w, height: h, fill: 'var(--print-water)', class: 'tank-fill'}, g);
+    const held = el('rect', {x, y, width: w, height: 0, fill: `url(#hatch${tag})`}, g);
+    el('rect', {x, y, width: w, height: h, fill: 'none', stroke: '#fff', 'stroke-width': 2.5}, g);
+    const name = el('text', {x: x - 14, y: y + 22, 'text-anchor': 'end', class: 'lbl'}, g);
+    name.textContent = n.label.replace(' Reservoir', '');
+    const level = el('text', {x: x - 14, y: y + 48, 'text-anchor': 'end', class: 'lbl2'}, g);
+    const note = el('text', {x: x - 14, y: y + 72, 'text-anchor': 'end', class: 'lbl2'}, g);
+    return {fill, held, level, note, x, y, h};
+  });
+  nodes.filter(n => n.kind === 'junction').forEach(n => el('circle', {cx: X(n.x), cy: Y(n.y), r: 8, fill: '#fff'}, gNodes));
+  const distEls = districts.map(n => {
+    const g = el('g', {}, gNodes), cx = X(n.x), cy = Y(n.y);
+    const ring = el('circle', {cx, cy, r: 24, fill: 'none', stroke: '#fff', 'stroke-width': 2, 'stroke-dasharray': '4 5', visibility: 'hidden'}, g);
+    el('circle', {cx, cy, r: 15, fill: 'var(--print)', stroke: '#fff', 'stroke-width': 3}, g);
+    if (n.critical) el('path', {d: `M${cx - 7} ${cy}h14M${cx} ${cy - 7}v14`, stroke: '#fff', 'stroke-width': 3.5}, g);
+    const name = el('text', {x: cx + 32, y: cy - 4, class: 'lbl'}, g);
+    name.textContent = n.label;
+    el('rect', {x: cx + 32, y: cy + 8, width: 110, height: 9, fill: 'none', stroke: '#fff', 'stroke-width': 1.5}, g);
+    const meter = el('rect', {x: cx + 32, y: cy + 8, width: 110, height: 9, fill: '#fff', class: 'meter-fill'}, g);
+    const pct = el('text', {x: cx + 152, y: cy + 18, class: 'lbl2'}, g);
+    return {ring, meter, pct};
+  });
+  return function update(H, sc) {  // returns the reservoirs that are rationed this hour
+    H.p.forEach((f, i) => {
+      const p = pipeEls[i], broken = f === null, used = Math.abs(f || 0);
+      p.g.classList.toggle('broken', broken);
+      p.x.setAttribute('visibility', broken ? 'visible' : 'hidden');
+      const {x1, y1, x2, y2} = p.coords, fwd = (f || 0) >= 0;
+      Object.entries(fwd ? {x1, y1, x2, y2} : {x1: x2, y1: y2, x2: x1, y2: y1}).forEach(([k, v]) => p.flow.setAttribute(k, v));
+      p.flow.setAttribute('stroke-width', used ? 2 + used / 38 : 0);
+      p.flow.style.setProperty('--dur', (2.6 / (0.25 + used / p.cap)).toFixed(2) + 's');
+    });
+    const notes = [];
+    H.r.forEach(([start, allowance, remaining], i) => {
+      const r = resEls[i], cap = sc.storage[reservoirs[i].id];
+      r.fill.style.transform = `scaleY(${start / cap})`;
+      const heldFrac = Math.max(0, start - allowance) / cap;
+      r.held.setAttribute('y', r.y + r.h * (1 - start / cap));
+      r.held.setAttribute('height', r.h * heldFrac);
+      r.level.textContent = `${fmt(start)} of ${fmt(cap)}`;
+      const limited = allowance < start && start - remaining === allowance;
+      r.note.textContent = limited ? 'rationed' : allowance < start ? `may release ${fmt(allowance)}` : '';
+      if (limited) notes.push(`${reservoirs[i].label} is holding water back`);
+    });
+    H.d.forEach(([got, want], i) => {
+      const d = distEls[i], frac = want ? got / want : 1;
+      d.meter.style.transform = `scaleX(${frac})`;
+      d.pct.textContent = Math.round(frac * 100) + '%';
+      d.ring.setAttribute('visibility', got < minimum(districts[i], want) ? 'visible' : 'hidden');
+    });
+    return notes;
+  };
+}
+const drawMain = makeMap($('net'), ''), drawA = makeMap($('net-a'), 'a'), drawB = makeMap($('net-b'), 'b');
 
 /* ---------- controls ---------- */
-for (const k of Object.keys(DATA.scenarios)) $('sc').add(new Option(SHORT[k] || k, k));
-for (const p of DATA.policies) $('po').add(new Option(p.charAt(0).toUpperCase() + p.slice(1), p));
+for (const k of Object.keys(DATA.scenarios)) { $('sc').add(new Option(SHORT[k] || k, k)); $('c-sc').add(new Option(SHORT[k] || k, k)); }
+for (const p of DATA.policies) for (const id of ['po', 'c-a', 'c-b']) $(id).add(new Option(NAME[p], p));
 $('sc').value = state.sc; $('po').value = state.po;
 const run = () => DATA.runs[`${state.sc}|${state.po}|${state.ra}`];
 const minimum = (n, demand) => n.critical ? demand : Math.ceil(demand / 2);
@@ -324,6 +439,11 @@ function play() {
   tick(); state.timer = setInterval(tick, 1100);
 }
 $('play').onclick = play;
+$('next').onclick = () => {  // jump to the next hour where something changed; after the last, start again
+  if (state.timer) stop();
+  const next = run().findIndex((H, h) => h > state.hour && H.k);
+  setHour(next < 0 ? 0 : next);
+};
 $('back').onclick = () => { if (state.timer) stop(); setHour(state.hour - 1); };
 $('fwd').onclick = () => { if (state.timer) stop(); setHour(state.hour + 1); };
 $('hr').oninput = e => { if (state.timer) stop(); setHour(+e.target.value); };
@@ -334,39 +454,19 @@ function draw(announce) {
   const hours = run(), H = hours[state.hour], sc = DATA.scenarios[state.sc];
   const [delivered, demand, served, hospital, belowMin, rationed, spilled] = H.m;
   $('clock').value = hh(state.hour);
-  H.p.forEach((f, i) => {
-    const p = pipeEls[i], broken = f === null, used = Math.abs(f || 0);
-    p.g.classList.toggle('broken', broken);
-    p.x.setAttribute('visibility', broken ? 'visible' : 'hidden');
-    const {x1, y1, x2, y2} = p.coords, fwd = (f || 0) >= 0;
-    Object.entries(fwd ? {x1, y1, x2, y2} : {x1: x2, y1: y2, x2: x1, y2: y1}).forEach(([k, v]) => p.flow.setAttribute(k, v));
-    p.flow.setAttribute('stroke-width', used ? 2 + used / 38 : 0);
-    p.flow.style.setProperty('--dur', (2.6 / (0.25 + used / p.cap)).toFixed(2) + 's');
-  });
-  const notes = [];
-  H.r.forEach(([start, allowance, remaining], i) => {
-    const r = resEls[i], cap = sc.storage[reservoirs[i].id];
-    r.fill.style.transform = `scaleY(${start / cap})`;
-    const heldFrac = Math.max(0, start - allowance) / cap;
-    r.held.setAttribute('y', r.y + r.h * (1 - start / cap));
-    r.held.setAttribute('height', r.h * heldFrac);
-    r.level.textContent = `${fmt(start)} of ${fmt(cap)}`;
-    const limited = allowance < start && start - remaining === allowance;
-    r.note.textContent = limited ? 'rationed' : allowance < start ? `may release ${fmt(allowance)}` : '';
-    if (limited) notes.push(`${reservoirs[i].label} is rationed`);
-  });
-  H.d.forEach(([got, want], i) => {
-    const d = distEls[i], frac = want ? got / want : 1;
-    d.meter.style.transform = `scaleX(${frac})`;
-    d.pct.textContent = Math.round(frac * 100) + '%';
-    d.ring.setAttribute('visibility', got < minimum(districts[i], want) ? 'visible' : 'hidden');
-  });
+  const notes = drawMain(H, sc);
+  const when = Object.assign(document.createElement('span'), {className: 'when', textContent: hh(state.hour)});
+  $('story').replaceChildren(when, H.s.join(' '));
+  $('story').setAttribute('aria-live', announce ? 'polite' : 'off');
+  const more = hours.some((x, h) => h > state.hour && x.k);
+  $('next').textContent = more ? 'Next moment →' : 'Start again';
+  $('po-code').textContent = 'code name: ' + state.po;
   // report side
   const broken = DATA.pipes.filter((_, i) => H.p[i] === null).map(([a, b]) => `${byId[a].label}–${byId[b].label}`);
-  $('status').textContent = `${hh(state.hour)}. ${fmt(delivered)} of ${fmt(demand)} units delivered (${served}%), ` +
-    `hospital ${hospital}%. ` + (broken.length ? `Broken: ${broken.join(', ')}. ` : 'All pipes working. ') +
-    (belowMin ? `${belowMin} district${belowMin > 1 ? 's' : ''} below half demand. ` : '') +
-    (notes.length ? notes.join(', ') + '. ' : '') + (spilled ? `${fmt(spilled)} units spilled from full reservoirs.` : '');
+  $('status').textContent = `${hh(state.hour)}. ${fmt(delivered)} of ${fmt(demand)} units of water delivered (${served}% of what the city needs); ` +
+    `the hospital got ${hospital}% of what it needs. ` + (broken.length ? `Broken: ${broken.join(', ')}. ` : 'All pipes working. ') +
+    (belowMin ? `${cap(w(belowMin))} neighbourhood${belowMin > 1 ? 's' : ''} getting less than half of what ${belowMin > 1 ? 'they need' : 'it needs'}. ` : '') +
+    (notes.length ? notes.join(', ') + '. ' : '') + (spilled ? `${fmt(spilled)} units overflowed from full reservoirs.` : '');
   $('status').setAttribute('aria-live', announce ? 'polite' : 'off');
   $('dist').replaceChildren(...districts.map((n, i) => {
     const [got, want] = H.d[i], tr = document.createElement('tr');
@@ -377,11 +477,44 @@ function draw(announce) {
   }));
   $('log').replaceChildren(...H.log.map(line => Object.assign(document.createElement('li'), {textContent: line})));
   $('log-cap').textContent = H.n > H.log.length ? `First ${H.log.length} of ${H.n} lines this hour.` : `${H.n} lines this hour.`;
-  $('crisis-p').textContent = `${sc.label}: ${sc.description} ${POLICY[state.po]} ` +
-    (state.ra !== '0' ? 'Reservoirs ration against a 12-hour demand forecast. ' : '') +
-    `This is one scripted day (seed 0, no random noise), so you can follow it; change it in the drawing's title block.`;
+  $('crisis-p').textContent = `${SCEN[state.sc]} ${POLICY[state.po]} ` +
+    (state.ra !== '0' ? 'The reservoirs also hold some water back, using a 12-hour forecast of demand. ' : '') +
+    `This is one example day with no randomness, so you can follow it. Press “Next moment” under the map to step through it, ` +
+    `or change the crisis and strategy there.`;
   document.querySelectorAll('#strip rect.now').forEach(r => r.setAttribute('x', 28 + state.hour * 26 + 1));
 }
+
+/* ---------- compare two strategies on the same day ---------- */
+const cmp = {sc: 'drought', a: 'greedy', b: 'lifeline', hour: 23, timer: null};
+$('c-sc').value = cmp.sc; $('c-a').value = cmp.a; $('c-b').value = cmp.b;
+function drawCompare() {
+  const sc = DATA.scenarios[cmp.sc];
+  $('c-clock').value = hh(cmp.hour); $('c-hr').value = cmp.hour;
+  for (const [side, draw] of [['a', drawA], ['b', drawB]]) {
+    const hours = DATA.runs[`${cmp.sc}|${cmp[side]}|0`], H = hours[cmp.hour];
+    draw(H, sc);
+    const so = hours.slice(0, cmp.hour + 1).reduce((t, x) => t + x.m[4], 0);
+    $(side + '-name').textContent = NAME[cmp[side]];
+    $(side + '-tally').innerHTML = `<b>${so}</b> hours of shortage so far · ${Math.round(H.m[2])}% of the water needed this hour`;
+  }
+}
+function cmpStop() {
+  clearInterval(cmp.timer); cmp.timer = null;
+  $('compare').querySelector('.cmpbox').classList.remove('playing');
+  $('c-play').setAttribute('aria-label', 'Play both days');
+  $('c-play-icon').setAttribute('d', 'M4 2l10 6-10 6z');
+}
+$('c-play').onclick = () => {
+  if (cmp.timer) return cmpStop();
+  if (cmp.hour >= 23) cmp.hour = -1;
+  $('compare').querySelector('.cmpbox').classList.add('playing');
+  $('c-play').setAttribute('aria-label', 'Pause');
+  $('c-play-icon').setAttribute('d', 'M3 2h4v12H3zM9 2h4v12H9z');
+  const tick = () => { if (cmp.hour >= 23) return cmpStop(); cmp.hour++; drawCompare(); };
+  tick(); cmp.timer = setInterval(tick, 900);
+};
+$('c-hr').oninput = e => { cmpStop(); cmp.hour = +e.target.value; drawCompare(); };
+for (const [id, k] of [['c-sc', 'sc'], ['c-a', 'a'], ['c-b', 'b']]) $(id).onchange = e => { cmp[k] = e.target.value; drawCompare(); };
 
 const RING = '<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="3 2"/></svg>';
 
@@ -420,6 +553,14 @@ $('lede').textContent = `AquaGrid simulates a synthetic city of ${w(reservoirs.l
   `${w(DATA.sensor.hypotheses.slice(1).filter(h => !h.supported).length)} did not. ` +
   `A third tested a fix for the one that failed: ` +
   `${DATA.margin.hypotheses.every(h => h.supported) ? 'it held' : 'it did not fully hold'}.`;
+{
+  const p = $('plain'), a = Object.assign(document.createElement('a'), {href: '#evidence', textContent: 'what we found'});
+  p.append(`Picture a small city with ${w(reservoirs.length)} reservoirs and ${w(districts.length)} neighbourhoods, one of them a hospital, joined by pipes. ` +
+    `On a bad day there isn't enough water, pipes break, and someone has to decide who gets what. ` +
+    `Here that someone is a team of small computer programs, called agents, each looking after one reservoir or neighbourhood. ` +
+    `AquaGrid tests different ways for them to decide, over hundreds of simulated days, and counts how often a neighbourhood goes short. ` +
+    `Press “Next moment” under the map to watch one day unfold, or jump to `, a, '.');
+}
 const sign = v => (v > 0 ? '+' : v < 0 ? '−' : '±') + Math.abs(v).toFixed(2).replace(/\.?0+$/, '');
 const headline = h => {  // the comparison with the largest effect; H1 (equivalence) reports its largest gap
   const c = h.checks.reduce((m, c) => Math.abs(c.mean) > Math.abs(m.mean) ? c : m);
@@ -429,17 +570,18 @@ $('rows').replaceChildren(...ev.hypotheses.map(h => {
   const a = document.createElement('a'), c = h.checks[h.checks.length - 1];
   a.href = '#' + h.id;
   a.innerHTML = `<span class="id">${h.id}</span><span class="claim"></span><span class="res">${h.supported ? 'Held' : 'Did not hold'} · ${headline(h)}</span>`;
-  a.querySelector('.claim').textContent = h.claim.charAt(0).toUpperCase() + h.claim.slice(1);
+  a.querySelector('.claim').textContent = TITLE[h.id];
   return a;
 }));
-$('city-p').textContent = `Water starts in ${w(reservoirs.length)} reservoirs, passes through ${w(nodes.length - reservoirs.length - districts.length)} junctions ` +
-  `and reaches ${w(districts.length)} districts through ${DATA.pipes.length} pipes. Thin lines show each pipe's capacity; ` +
-  `the thick line over it shows the water flowing this hour. Routes are found with A* search, and water may only pass through junctions.`;
+$('city-p').textContent = `Water starts in ${w(reservoirs.length)} reservoirs, flows through ${DATA.pipes.length} pipes and ` +
+    `${w(nodes.length - reservoirs.length - districts.length)} junctions, and reaches ${w(districts.length)} neighbourhoods. ` +
+    `Each pipe can carry only so much water an hour; a thicker line is a bigger pipe. When a pipe breaks, water has to find another way round. ` +
+    `The agents find routes with A* search, a standard way-finding method, and water may only pass through junctions.`;
 const LEG = [
-  ['tank', 'Reservoir: shading shows stored water'], ['hatchbox', 'Hatching: water held back by rationing'],
-  ['flow', 'Flow: width shows units this hour'], ['x', 'Struck cross: broken pipe'],
-  ['meter', 'District meter: share of demand served'], ['ring', 'Dashed ring: below minimum'],
-  ['cross', 'Cross: critical district (hospital)'], ['dot', 'Junction']];
+  ['tank', 'Reservoir: shading shows the water stored'], ['hatchbox', 'Hatching: water held back for later'],
+  ['flow', 'Moving dashes: water flowing; thicker means more'], ['x', 'Cross on a pipe: the pipe is broken'],
+  ['meter', 'Bar: how much of what it needs a neighbourhood got'], ['ring', 'Dashed ring: getting less than its minimum'],
+  ['cross', 'Plus sign: the hospital, which needs all of its water'], ['dot', 'Dot: a junction where pipes meet']];
 $('legend').replaceChildren(...LEG.map(([k, text]) => {
   const div = document.createElement('div'), s = el('svg', {width: 34, height: 28, viewBox: '0 0 34 28', 'aria-hidden': 'true'});
   const ink = '#1f4e9c';
@@ -458,7 +600,17 @@ $('legend').replaceChildren(...LEG.map(([k, text]) => {
 /* ---------- evidence ---------- */
 const cost = Object.values(ev.decentralization_cost).map(c => c.messages_per_hour);
 $('ev-p').innerHTML = '';
-$('ev-p').append(`Each hypothesis was written down and committed before the experiment code existed (`,
+$('headlines').replaceChildren(...DATA.headlines.map(c => {
+  const card = Object.assign(document.createElement('div'), {className: 'card'});
+  const src = Object.assign(document.createElement('p'), {className: 'src'});
+  src.append('From ', ...c.ids.flatMap((id, i) => [i ? ', ' : '', Object.assign(document.createElement('a'), {href: '#' + id, textContent: id})]));
+  card.append(Object.assign(document.createElement('h3'), {textContent: c.title}),
+    Object.assign(document.createElement('p'), {textContent: c.text}), src);
+  return card;
+}));
+$('unit-note').textContent = 'Hours of shortage: every hour, count the neighbourhoods getting less than half of what they need, ' +
+  'then add them up over the day. Two neighbourhoods short for one hour count as 2.';
+$('ev-p').append(`Each finding below starts in plain words; “Show the maths” opens the statistics. Each hypothesis was written down and committed before the experiment code existed (`,
   Object.assign(document.createElement('a'), {href: 'EXPERIMENT.md', textContent: 'the plan'}),
   `). Every policy ran the same ${ev.seeds} randomized days (±${Math.round(ev.settings.demand_noise * 100)}% demand noise, ` +
   `random pipe failures), so each comparison is paired day by day. Bars show the 95% bootstrap interval of the difference; ` +
@@ -467,13 +619,36 @@ function hypBox(h) {
   const box = document.createElement('div');
   box.className = 'hyp'; box.id = h.id;
   const h3 = document.createElement('h3');
-  h3.textContent = `${h.id}. ${h.claim.charAt(0).toUpperCase() + h.claim.slice(1)}`;
+  h3.textContent = `${h.id}. ${TITLE[h.id]}`;
   const v = Object.assign(document.createElement('span'), {className: 'verdict' + (h.supported ? '' : ' no'),
     textContent: h.supported ? 'Held' : 'Did not hold'});
   const p = Object.assign(document.createElement('p'), {textContent: PLAIN[h.id] || ''});
   if (h.id === 'H1') p.textContent += ` The price: about ${Math.round(Math.min(...cost))}–${Math.round(Math.max(...cost))} messages per simulated hour.`;
-  const fig = document.createElement('div'); fig.className = 'ci';
   const within = h.checks.some(c => c.rule === 'within_1');
+  const eff = document.createElement('div'); eff.className = 'eff';
+  if (within) {
+    const gap = Math.max(...h.checks.map(c => Math.abs(c.mean)));
+    eff.textContent = `Largest average gap on any measure, in any crisis: ${gap.toFixed(1)} percentage points.`;
+  } else {
+    const top = Math.max(...h.checks.map(c => Math.abs(c.mean)));
+    h.checks.forEach(c => {
+      const row = Object.assign(document.createElement('div'), {className: 'eff-row'});
+      const fewer = c.metric === 'below_min_hours';
+      const words = fewer ? (c.mean < 0 ? 'fewer hours of shortage a day' : 'more hours of shortage a day')
+        : {served_pct: ['points more water served', 'points less water served'],
+           hospital_pct: ['points more water for the hospital', 'points less water for the hospital'],
+           worst_hour_pct: ['points better in the worst hour', 'points worse in the worst hour']}[c.metric][c.mean > 0 ? 0 : 1];
+      const bar = Object.assign(document.createElement('span'), {className: 'bar'});
+      bar.append(Object.assign(document.createElement('i'), {className: c.passed ? '' : 'no', style: `width:${Math.max(2, 60 * Math.abs(c.mean) / top)}%`}),
+        `${Math.abs(c.mean).toFixed(1)} ${words}`);
+      row.append(Object.assign(document.createElement('span'), {textContent: SHORT[c.scenario] || c.scenario}), bar);
+      eff.append(row);
+    });
+  }
+  const more = document.createElement('details');
+  more.append(Object.assign(document.createElement('summary'), {textContent: 'Show the maths'}),
+    Object.assign(document.createElement('p'), {className: 'cap', textContent: `Claim as pre-registered: ${h.claim}. Each bar is the 95% range for the difference over the same randomized days; the tick is the average. The claim holds only if the whole range clears the line set before the experiment ran.`}));
+  const fig = document.createElement('div'); fig.className = 'ci';
   let lo = Math.min(0, ...h.checks.map(c => c.low)), hi = Math.max(0, ...h.checks.map(c => c.high));
   if (within) { lo = Math.min(lo, -1.5); hi = Math.max(hi, 1.5); }
   const pad = (hi - lo) * .08; lo -= pad; hi += pad;
@@ -493,7 +668,8 @@ function hypBox(h) {
     row.append(label, s, n);
     fig.append(row);
   });
-  box.append(h3, v, p, fig);
+  more.append(fig);
+  box.append(h3, v, p, eff, more);
   return box;
 }
 $('hyps').replaceChildren(...ev.hypotheses.map(hypBox));
@@ -527,6 +703,10 @@ $('foot').append(`Generated from the simulation engine on ${meta.generated}; ${m
 
 drawStrip();
 draw(false);
+drawCompare();
+$('cmp-p').textContent = 'Pick a crisis and two strategies, then drag the hour or press play. Both maps show the same day with the same ' +
+  'broken pipes, so any difference comes from the strategy alone. The counter adds up every hour a neighbourhood got less than half of what it needed.';
+$('cmp-cap').textContent = `One example day, to see the difference with your own eyes. The evidence is in the next section: ${ev.seeds} randomized days per strategy.`;
 </script>
 </body>
 </html>

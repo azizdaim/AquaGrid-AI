@@ -297,6 +297,7 @@ The suite covers routing, allocation, conservation of water, state separation an
 - [x] Offline viewer redesigned on the hourly simulation, with the experiment evidence
 - [x] Faulty meter readings and a pre-registered sensor experiment
 - [x] A lifeline with a margin for meter error (fixes the one failed hypothesis)
+- [x] A viewer non-specialists can follow: plain words, a guided tour, side-by-side strategies
 - [ ] Expand evaluation, testing, and deployment
 
 ## 🔬 Scope and limitations
