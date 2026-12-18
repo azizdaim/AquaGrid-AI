@@ -60,12 +60,12 @@ input[type=range]{width:100%;margin:10px 0 0;accent-color:#fff;cursor:pointer}
 
 /* drawing marks */
 .pipe-base{stroke:var(--on-print);stroke-opacity:.32;stroke-linecap:round}
-.flow{stroke:var(--on-print);stroke-linecap:round;fill:none;stroke-dasharray:1 13;
+.flow{stroke:var(--on-print);stroke-linecap:round;fill:none;stroke-dasharray:4 10;
   transition:stroke-width .3s var(--ease),opacity .3s var(--ease)}
 .broken .pipe-base{stroke-dasharray:7 7;stroke-opacity:.55}
 .x{stroke:var(--on-print);stroke-width:3.5;stroke-linecap:square}
 @media (prefers-reduced-motion:no-preference){
-  .playing .flow{animation:flow var(--dur,2s) linear infinite}
+  .flow{animation:flow var(--dur,2s) linear infinite}
 }
 @keyframes flow{to{stroke-dashoffset:-28}}
 .lbl{font:600 22px var(--draft);fill:var(--on-print);letter-spacing:.02em}
@@ -424,7 +424,6 @@ function setHour(h, announce = true) {
 }
 function stop() {
   clearInterval(state.timer); state.timer = null;
-  document.body.classList.remove('playing');
   $('play').setAttribute('aria-label', 'Play the day');
   $('play-icon').setAttribute('d', 'M4 2l10 6-10 6z');
   draw(true);
@@ -432,7 +431,6 @@ function stop() {
 function play() {
   if (state.timer) return stop();
   if (state.hour >= 23) state.hour = -1;
-  document.body.classList.add('playing');
   $('play').setAttribute('aria-label', 'Pause');
   $('play-icon').setAttribute('d', 'M3 2h4v12H3zM9 2h4v12H9z');
   const tick = () => { if (state.hour >= 23) return stop(); setHour(state.hour + 1, false); };
@@ -500,14 +498,12 @@ function drawCompare() {
 }
 function cmpStop() {
   clearInterval(cmp.timer); cmp.timer = null;
-  $('compare').querySelector('.cmpbox').classList.remove('playing');
   $('c-play').setAttribute('aria-label', 'Play both days');
   $('c-play-icon').setAttribute('d', 'M4 2l10 6-10 6z');
 }
 $('c-play').onclick = () => {
   if (cmp.timer) return cmpStop();
   if (cmp.hour >= 23) cmp.hour = -1;
-  $('compare').querySelector('.cmpbox').classList.add('playing');
   $('c-play').setAttribute('aria-label', 'Pause');
   $('c-play-icon').setAttribute('d', 'M3 2h4v12H3zM9 2h4v12H9z');
   const tick = () => { if (cmp.hour >= 23) return cmpStop(); cmp.hour++; drawCompare(); };
