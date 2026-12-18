@@ -165,3 +165,52 @@ target still reaches half the true demand. With error 0 it equals `lifeline`.
 - The below-min hours `safe_lifeline` still has, and whether water or pipe capacity ran out.
 
 Everything else is exploratory, under the same caution as before.
+
+---
+
+# Mis-rated meter experiment: pre-registered plan (Milestone 13)
+
+Added and committed before any code for it existed. Results go in
+`results/misrated_experiment.md`; every hypothesis below is reported, including any that fail.
+
+## Question
+
+`safe_lifeline`'s margin is worked out from the meters' rated accuracy. What if the rating is
+wrong? The meters really read up to ±20% off, but the agents believe ±10%. Does the margin still
+help?
+
+## Model
+
+`run_simulation` gains `rated_error`: the meter error the agents believe. Left out, it equals
+`sensor_error` (the true bound), so every earlier run is unchanged. Only `safe_lifeline` reads
+it: its target becomes ceil(0.5 x reading / (1 - rated error)).
+
+## Conditions
+
+All with true meter error 0.2, rationing off, seeds 0-99, all five scenarios:
+
+- `coordinated`
+- `lifeline`
+- `safe_lifeline` believing 0.2 (correctly rated, as in Milestone 11)
+- `safe_lifeline` believing 0.1 (mis-rated)
+
+4 x 5 x 100 = 2,000 runs. Metrics and statistics as in the sensor experiment.
+
+## Primary hypotheses
+
+"Mis-rated" is `safe_lifeline` believing 0.1.
+
+| | Comparison | Prediction | Supported if the 95% interval of the paired difference... |
+|---|---|---|---|
+| R1 | mis-rated - `lifeline`, drought and combined | Half a margin still helps | for below-min hours is entirely below 0 in both scenarios |
+| R2 | mis-rated - `coordinated`, drought and combined | The fix survives a wrong rating | for below-min hours is entirely below 0 in both scenarios |
+| R3 | mis-rated - correctly rated, drought and combined | A wrong rating costs something | for below-min hours is entirely above 0 in both scenarios |
+
+R2 is the claim that matters and the one we are least sure of: a 10% margin covers readings up
+to 10% low, not the ones 10-20% low.
+
+## Exploratory (named in advance, not claims)
+
+- Served % and worst district % for each arm.
+
+Everything else is exploratory, under the same caution as before.
