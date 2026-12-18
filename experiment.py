@@ -3,6 +3,7 @@
     python3 experiment.py            # main: results/main_experiment.md, .json + runs.csv
     python3 experiment.py --sensor   # faulty meters: results/sensor_experiment.md, .json
     python3 experiment.py --margin   # safe lifeline: results/margin_experiment.md, .json
+    python3 experiment.py --misrated # meters worse than rated: results/misrated_experiment.md, .json
     python3 experiment.py --quick    # 10 seeds, a check that everything runs (not a result)
 """
 import argparse
@@ -13,9 +14,9 @@ from pathlib import Path
 
 from aquagrid import run_simulation
 from aquagrid.experiment import (ALL, HYPOTHESES, MAIN_POLICIES, MARGIN_HYPOTHESES,
-                                 MARGIN_POLICIES, METRICS, SENSOR, SENSOR_HYPOTHESES,
+                                 MARGIN_POLICIES, METRICS, MISRATED_ARMS, MISRATED_HYPOTHESES, SENSOR, SENSOR_HYPOTHESES,
                                  SENSOR_POLICIES, SETTINGS, evaluate, label, paired, run_all,
-                                 summary)
+                                 run_one, summary)
 from aquagrid.metrics import bootstrap_ci
 
 POLICIES = MAIN_POLICIES  # the main report's policies, fixed by its plan
@@ -191,17 +192,50 @@ def margin_summary(rows, causes):
     return result
 
 
+def misrated_report(rows, seeds):
+    out = primary(rows, seeds, 'Mis-rated meter experiment results', 'python3 experiment.py --misrated',
+                  MISRATED_HYPOTHESES)
+    out += ['## Exploratory (named in the plan; not claims)', '',
+            f'### Means per arm at meter error {SENSOR}', '']
+    for sc in ALL:
+        out += [f'**{sc}**', '', '| arm | ' + ' | '.join(LABEL[m] for m in METRICS) + ' | wasted |',
+                '|---' * (len(METRICS) + 2) + '|']
+        for p, r in MISRATED_ARMS:
+            sel = [x for x in rows if (x['scenario'], x['policy'], x['rated']) == (sc, p, r)]
+            out.append(f'| {label((p, None, SENSOR, r))} | ' + ' | '.join(
+                f"{mean([x[m] for x in sel]):.3f}" if m == 'mean_jain' else
+                f"{mean([x[m] for x in sel]):.1f}" for m in METRICS + ['wasted']) + ' |')
+        out.append('')
+    return '\n'.join(out) + '\n'
+
+
+def misrated_summary(rows):
+    result = summary(rows, MISRATED_HYPOTHESES)
+    del result['decentralization_cost']
+    result['sensor_error'] = SENSOR
+    result['rated_error'] = MISRATED_ARMS[-1][1]
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser(description='AquaGrid AI main experiment')
     parser.add_argument('--seeds', type=int, default=100)
     parser.add_argument('--quick', action='store_true', help='10 seeds, writes to results/quick_*')
     parser.add_argument('--sensor', action='store_true', help='the faulty-meter experiment')
     parser.add_argument('--margin', action='store_true', help='the safe-lifeline experiment')
+    parser.add_argument('--misrated', action='store_true', help='meters worse than the agents believe')
     args = parser.parse_args()
     seeds = list(range(10 if args.quick else args.seeds))
     out = ROOT / 'results'
     out.mkdir(exist_ok=True)
     prefix = 'quick_' if args.quick else ''
+    if args.misrated:
+        rows = [run_one(sc, p, seed, None, SENSOR, rated=r) for sc in ALL for p, r in MISRATED_ARMS
+                for seed in seeds]
+        (out / f'{prefix}misrated_experiment.md').write_text(misrated_report(rows, seeds), encoding='utf-8')
+        (out / f'{prefix}misrated_experiment.json').write_text(
+            json.dumps(misrated_summary(rows), indent=1) + '\n', encoding='utf-8')
+        return print(f'{len(rows)} runs. Wrote results/{prefix}misrated_experiment.md and .json')
     if args.margin:
         rows = run_all(seeds, ALL, MARGIN_POLICIES, [None], [SENSOR])
         causes = shortfall_causes(seeds)
@@ -217,7 +251,8 @@ def main():
         return print(f'{len(rows)} runs. Wrote results/{prefix}sensor_experiment.md and .json')
     rows = run_all(seeds, ALL, list(POLICIES), RATIONS)
     with open(out / f'{prefix}runs.csv', 'w', newline='') as f:
-        writer = csv.DictWriter(f, fieldnames=list(rows[0]))
+        # 'rated' is always None here; leaving it out keeps the committed CSV as pre-registered
+        writer = csv.DictWriter(f, fieldnames=[k for k in rows[0] if k != 'rated'], extrasaction='ignore')
         writer.writeheader()
         writer.writerows(rows)
     (out / f'{prefix}main_experiment.md').write_text(report(rows, seeds), encoding='utf-8')

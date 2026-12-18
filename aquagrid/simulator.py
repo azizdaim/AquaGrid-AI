@@ -111,7 +111,8 @@ def summarize(key: str, state: CityState, initial_level: Dict[str, int],
 def run_simulation(key: str = 'normal', hours: int = 24, seed: int = 0,
                    demand_noise: float = 0.0, failure_rate: float = 0.0,
                    repair_hours: int = 8, policy: str = 'coordinated',
-                   ration_horizon: Optional[int] = None, sensor_error: float = 0.0) -> dict:
+                   ration_horizon: Optional[int] = None, sensor_error: float = 0.0,
+                   rated_error: Optional[float] = None) -> dict:
     """Hour-by-hour simulation. Same arguments always give the same result.
 
     demand_noise: each district's hourly demand varies by up to +/- this fraction.
@@ -121,6 +122,7 @@ def run_simulation(key: str = 'normal', hours: int = 24, seed: int = 0,
     supply lasts this many hours of forecast demand. None (default) = no rationing.
     sensor_error: each district's meter reads its true demand off by up to +/- this
     fraction; agents act on the reading, metrics use the truth. 0 (default) = exact.
+    rated_error: the meter error the agents believe; None (default) = the true sensor_error.
     """
     spec = get_spec(key)
     get_policy(policy)  # fail fast on an unknown name
@@ -133,6 +135,10 @@ def run_simulation(key: str = 'normal', hours: int = 24, seed: int = 0,
         raise ValueError('ration_horizon must be None or a whole number from 1 to 72')
     if not 0 <= sensor_error <= 0.5:
         raise ValueError('sensor_error must be between 0 and 0.5')
+    if rated_error is None:
+        rated_error = sensor_error
+    elif not 0 <= rated_error <= 0.5:
+        raise ValueError('rated_error must be between 0 and 0.5')
 
     rng = random.Random(seed)  # one generator per run, never the global `random`
     meters = random.Random(f'sensor:{seed}')  # own stream: meters never shift demand or failures
@@ -142,7 +148,7 @@ def run_simulation(key: str = 'normal', hours: int = 24, seed: int = 0,
     storage = {n.id: round(n.storage * m) for n in reservoirs}
     inflow = {n.id: round(n.inflow * m) for n in reservoirs}
     state = CityState.initial(network, m, spec['demand_multiplier'])  # reservoirs start full
-    state.meter_error = sensor_error  # agents know their meters' rated accuracy
+    state.meter_error = rated_error  # what the agents believe their meters' accuracy is
     scripted = [(scenario_pipe(network, key, a, b), start, end)
                 for a, b, start, end in spec['failures']]
     repair_at = {}  # pipe -> hour it is repaired (None = never)
@@ -207,6 +213,6 @@ def run_simulation(key: str = 'normal', hours: int = 24, seed: int = 0,
         'key': key, 'scenario': spec['label'], 'policy': policy, 'hours': hours, 'seed': seed,
         'settings': {'demand_noise': demand_noise, 'failure_rate': failure_rate,
                      'repair_hours': repair_hours, 'ration_horizon': ration_horizon,
-                     'sensor_error': sensor_error},
+                     'sensor_error': sensor_error, 'rated_error': rated_error},
         'history': history,
     }

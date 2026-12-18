@@ -3,7 +3,7 @@
 One row per run. Comparisons are paired by seed, because at a given seed every
 policy faces the same demand noise and the same pipe failures.
 """
-from typing import Dict, List, Optional, Sequence, Tuple
+from typing import Dict, List, Optional, Sequence
 
 from .metrics import bootstrap_ci, longest_shortfall_hours, negotiation_stats
 from .simulator import run_simulation
@@ -11,20 +11,21 @@ from .simulator import run_simulation
 SETTINGS = {'hours': 24, 'demand_noise': 0.1, 'failure_rate': 0.02, 'repair_hours': 8}
 METRICS = ['served_pct', 'hospital_pct', 'worst_hour_pct', 'worst_district_pct',
            'below_min_hours', 'longest_shortfall', 'mean_jain']
-Condition = Tuple[str, Optional[int], float]  # (policy, ration_horizon, sensor_error)
+# (policy, ration_horizon, sensor_error[, rated_error]); no rated_error = agents believe the truth
+Condition = tuple
 
 
 def run_one(scenario: str, policy: str, seed: int, ration: Optional[int],
-            sensor: float = 0.0) -> dict:
+            sensor: float = 0.0, rated: Optional[float] = None) -> dict:
     history = run_simulation(scenario, seed=seed, policy=policy, ration_horizon=ration,
-                             sensor_error=sensor, **SETTINGS)['history']
+                             sensor_error=sensor, rated_error=rated, **SETTINGS)['history']
     hours = len(history)
     hourly = [h['metrics'] for h in history]
     critical = [d for h in history for d in h['districts'] if d['critical']]
     stats = [negotiation_stats(h['decision_log']) for h in history]
     negotiates = policy == 'decentralized'
     return {
-        'scenario': scenario, 'policy': policy, 'ration': ration, 'sensor': sensor, 'seed': seed,
+        'scenario': scenario, 'policy': policy, 'ration': ration, 'sensor': sensor, 'rated': rated, 'seed': seed,
         'served_pct': 100 * sum(m['delivered'] for m in hourly) / sum(m['total_demand'] for m in hourly),
         'hospital_pct': 100 * sum(d['delivered'] for d in critical) / sum(d['demand'] for d in critical),
         'worst_hour_pct': min(m['satisfaction_pct'] for m in hourly),
@@ -40,17 +41,19 @@ def run_one(scenario: str, policy: str, seed: int, ration: Optional[int],
 
 
 def run_all(seeds: Sequence[int], scenarios: Sequence[str], policies: Sequence[str],
-            rations: Sequence[Optional[int]], sensors: Sequence[float] = (0.0,)) -> List[dict]:
-    return [run_one(sc, p, seed, r, e) for sc in scenarios for p in policies
-            for r in rations for e in sensors for seed in seeds]
+            rations: Sequence[Optional[int]], sensors: Sequence[float] = (0.0,),
+            rateds: Sequence[Optional[float]] = (None,)) -> List[dict]:
+    return [run_one(sc, p, seed, r, e, q) for sc in scenarios for p in policies
+            for r in rations for e in sensors for q in rateds for seed in seeds]
 
 
 def paired(rows: List[dict], metric: str, scenario: str, a: Condition, b: Condition) -> List[float]:
     """Per-seed differences a - b for one metric in one scenario, in seed order."""
-    index: Dict[tuple, float] = {(r['scenario'], r['policy'], r['ration'], r['sensor'], r['seed']): r[metric]
-                                 for r in rows}
+    index: Dict[tuple, float] = {(r['scenario'], r['policy'], r['ration'], r['sensor'], r.get('rated'),
+                                  r['seed']): r[metric] for r in rows}
     seeds = sorted({r['seed'] for r in rows})
-    return [index[(scenario, *a, s)] - index[(scenario, *b, s)] for s in seeds]
+    full = lambda c: (*c, None)[:4]
+    return [index[(scenario, *full(a), s)] - index[(scenario, *full(b), s)] for s in seeds]
 
 
 ALL = ['normal', 'pipe_failure', 'drought', 'demand_spike', 'combined']
@@ -93,6 +96,18 @@ MARGIN_HYPOTHESES = [
     ('M3', 'the margin is nearly free: safe_lifeline serves within 1 point of lifeline',
      [(s, 'served_pct', SAFE2, L2, 'within_1') for s in ALL]),
 ]
+MISRATED = 0.1
+MISRATED_ARMS = [('coordinated', None), ('lifeline', None), ('safe_lifeline', None),
+                 ('safe_lifeline', MISRATED)]  # (policy, rated_error), all at sensor error SENSOR
+MIS = ('safe_lifeline', None, SENSOR, MISRATED)
+MISRATED_HYPOTHESES = [
+    ('R1', 'with meters worse than rated, safe_lifeline has fewer below-min hours than lifeline',
+     [(s, 'below_min_hours', MIS, L2, 'below_0') for s in ('drought', 'combined')]),
+    ('R2', 'with meters worse than rated, safe_lifeline has fewer below-min hours than coordinated',
+     [(s, 'below_min_hours', MIS, C2, 'below_0') for s in ('drought', 'combined')]),
+    ('R3', 'a wrong rating costs: more below-min hours than correctly rated safe_lifeline',
+     [(s, 'below_min_hours', MIS, SAFE2, 'above_0') for s in ('drought', 'combined')]),
+]
 RULES = {'within_1': lambda lo, hi: -1 <= lo and hi <= 1,
          'below_0': lambda lo, hi: hi < 0,
          'above_0': lambda lo, hi: lo > 0}
@@ -115,9 +130,10 @@ def evaluate(rows: List[dict], hypotheses=HYPOTHESES) -> List[dict]:
 
 
 def label(condition: Condition) -> str:
-    policy, ration, sensor = condition
+    policy, ration, sensor, rated = (*condition, None)[:4]
     return (policy + (f' + rationing {ration}' if ration else '')
-            + (f' at meter error {sensor}' if sensor else ''))
+            + (f' at meter error {sensor}' if sensor else '')
+            + (f' believing {rated}' if rated is not None else ''))
 
 
 def summary(rows: List[dict], hypotheses=HYPOTHESES) -> dict:
@@ -130,7 +146,8 @@ def summary(rows: List[dict], hypotheses=HYPOTHESES) -> dict:
                   for h in evaluate(rows, hypotheses)]
     cost = {}
     for sc in ALL:
-        sel = [r for r in rows if (r['scenario'], r['policy'], r['ration'], r['sensor']) == (sc, *DECENT)]
+        sel = [r for r in rows if (r['scenario'], r['policy'], r['ration'], r['sensor'], r.get('rated'))
+               == (sc, *DECENT, None)]
         if sel:  # only experiments that ran decentralized with exact meters
             cost[sc] = {'messages_per_hour': round(mean([r['messages_per_hour'] for r in sel]), 1),
                         'failed_per_hour': round(mean([r['failed_per_hour'] for r in sel]), 2)}
