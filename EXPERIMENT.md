@@ -214,3 +214,41 @@ to 10% low, not the ones 10-20% low.
 - Served % and worst district % for each arm.
 
 Everything else is exploratory, under the same caution as before.
+
+---
+
+# Rating sweep: pre-registered plan (Milestone 14)
+
+Added and committed before any code for it existed. Results go in `results/sweep_experiment.md`;
+every hypothesis below is reported, including any that fail.
+
+## Question
+
+With meters truly off by up to ±20%, how wrong can the agents' belief about that error be
+before `safe_lifeline` loses to `coordinated`? The margin experiment answered at a correct
+rating (0.2: it wins) and the mis-rated experiment at 0.1 (it loses).
+
+## Conditions
+
+All with true meter error 0.2, rationing off, seeds 0-99, all five scenarios:
+
+- `coordinated`
+- `safe_lifeline` believing 0, 0.05, 0.10, 0.15, 0.20, 0.25, 0.30 (believing 0 is plain `lifeline`)
+
+8 x 5 x 100 = 4,000 runs. Metrics and statistics as in the sensor experiment.
+
+## Primary hypotheses
+
+| | Comparison | Prediction | Supported if the 95% interval of the paired difference... |
+|---|---|---|---|
+| W1 | believing 0.15 - `coordinated`, drought and combined | Still beats the coordinator | for below-min hours is entirely below 0 in both scenarios |
+| W2 | believing 0.30 - believing 0.20, all 5 scenarios | Too big a margin is nearly free | for served % lies within -1 to +1 in every scenario |
+| W3 | believing 0.30 - believing 0.20, drought and combined | Too big a margin adds no shortage | for below-min hours is entirely below 0 in both scenarios |
+
+## Exploratory (defined in advance, not claims)
+
+- The curve: for every rating, believing R - `coordinated` below-min hours (mean and interval),
+  drought and combined.
+- Break-even: the smallest rating whose interval in that curve is entirely below 0 in both
+  scenarios. Seven comparisons, so about one interval in three could clear 0 by chance across
+  the curve; the break-even is an estimate, not a tested claim.
