@@ -108,6 +108,24 @@ MISRATED_HYPOTHESES = [
     ('R3', 'a wrong rating costs: more below-min hours than correctly rated safe_lifeline',
      [(s, 'below_min_hours', MIS, SAFE2, 'above_0') for s in ('drought', 'combined')]),
 ]
+SWEEP_RATINGS = [0.0, 0.05, 0.1, 0.15, 0.2, 0.25, 0.3]
+SWEEP_ARMS = [('coordinated', None)] + [('safe_lifeline', r) for r in SWEEP_RATINGS]
+believing = lambda r: ('safe_lifeline', None, SENSOR, r)
+SWEEP_HYPOTHESES = [
+    ('W1', 'believing 0.15, safe_lifeline still has fewer below-min hours than coordinated',
+     [(s, 'below_min_hours', believing(0.15), C2, 'below_0') for s in ('drought', 'combined')]),
+    ('W2', 'too big a margin is nearly free: believing 0.3 serves within 1 point of believing 0.2',
+     [(s, 'served_pct', believing(0.3), believing(0.2), 'within_1') for s in ALL]),
+    ('W3', 'too big a margin adds no shortage: believing 0.3 has fewer below-min hours than 0.2',
+     [(s, 'below_min_hours', believing(0.3), believing(0.2), 'below_0') for s in ('drought', 'combined')]),
+]
+
+
+def break_even(curve: Dict[float, Dict[str, tuple]]) -> Optional[float]:
+    """Smallest rating whose (mean, low, high) interval is entirely below 0 in every scenario."""
+    return next((r for r in sorted(curve) if all(high < 0 for _, _, high in curve[r].values())), None)
+
+
 RULES = {'within_1': lambda lo, hi: -1 <= lo and hi <= 1,
          'below_0': lambda lo, hi: hi < 0,
          'above_0': lambda lo, hi: lo > 0}

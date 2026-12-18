@@ -4,6 +4,7 @@
     python3 experiment.py --sensor   # faulty meters: results/sensor_experiment.md, .json
     python3 experiment.py --margin   # safe lifeline: results/margin_experiment.md, .json
     python3 experiment.py --misrated # meters worse than rated: results/misrated_experiment.md, .json
+    python3 experiment.py --sweep    # believed ratings 0-0.3: results/sweep_experiment.md, .json
     python3 experiment.py --quick    # 10 seeds, a check that everything runs (not a result)
 """
 import argparse
@@ -15,7 +16,8 @@ from pathlib import Path
 from aquagrid import run_simulation
 from aquagrid.experiment import (ALL, HYPOTHESES, MAIN_POLICIES, MARGIN_HYPOTHESES,
                                  MARGIN_POLICIES, METRICS, MISRATED_ARMS, MISRATED_HYPOTHESES, SENSOR, SENSOR_HYPOTHESES,
-                                 SENSOR_POLICIES, SETTINGS, evaluate, label, paired, run_all,
+                                 SENSOR_POLICIES, SETTINGS, SWEEP_ARMS, SWEEP_HYPOTHESES,
+                                 SWEEP_RATINGS, break_even, evaluate, label, paired, run_all,
                                  run_one, summary)
 from aquagrid.metrics import bootstrap_ci
 
@@ -217,6 +219,43 @@ def misrated_summary(rows):
     return result
 
 
+def sweep_curve(rows):
+    """Believing R - coordinated, below-min hours: {R: {scenario: (mean, low, high)}}."""
+    curve = {}
+    for r in SWEEP_RATINGS:
+        curve[r] = {}
+        for sc in ('drought', 'combined'):
+            diffs = paired(rows, 'below_min_hours', sc, ('safe_lifeline', None, SENSOR, r),
+                           ('coordinated', None, SENSOR))
+            curve[r][sc] = (mean(diffs), *bootstrap_ci(diffs))
+    return curve
+
+
+def sweep_report(rows, seeds):
+    out = primary(rows, seeds, 'Rating sweep results', 'python3 experiment.py --sweep', SWEEP_HYPOTHESES)
+    curve = sweep_curve(rows)
+    out += ['## Exploratory (defined in the plan; not claims)', '',
+            f'### Believing R - coordinated, below-min hours (true meter error {SENSOR})', '',
+            '| believed rating | drought | combined |', '|---|---|---|']
+    out += [f'| {r} | ' + ' | '.join(f'{m:+.2f} [{lo:+.2f}, {hi:+.2f}]' for m, lo, hi in curve[r].values()) + ' |'
+            for r in SWEEP_RATINGS]
+    be = break_even(curve)
+    out += ['', f'Break-even (smallest rating clear of 0 in both scenarios): **{be if be is not None else "none"}**. '
+            'Seven comparisons: an estimate, not a tested claim.', '']
+    return '\n'.join(out) + '\n'
+
+
+def sweep_summary(rows):
+    result = summary(rows, SWEEP_HYPOTHESES)
+    del result['decentralization_cost']
+    curve = sweep_curve(rows)
+    result['sensor_error'] = SENSOR
+    result['curve'] = [{'rated': r, **{sc: {k: round(v, 2) for k, v in zip(('mean', 'low', 'high'), t)}
+                                       for sc, t in curve[r].items()}} for r in SWEEP_RATINGS]
+    result['break_even'] = break_even(curve)
+    return result
+
+
 def main():
     parser = argparse.ArgumentParser(description='AquaGrid AI main experiment')
     parser.add_argument('--seeds', type=int, default=100)
@@ -224,11 +263,19 @@ def main():
     parser.add_argument('--sensor', action='store_true', help='the faulty-meter experiment')
     parser.add_argument('--margin', action='store_true', help='the safe-lifeline experiment')
     parser.add_argument('--misrated', action='store_true', help='meters worse than the agents believe')
+    parser.add_argument('--sweep', action='store_true', help='safe_lifeline across believed ratings')
     args = parser.parse_args()
     seeds = list(range(10 if args.quick else args.seeds))
     out = ROOT / 'results'
     out.mkdir(exist_ok=True)
     prefix = 'quick_' if args.quick else ''
+    if args.sweep:
+        rows = [run_one(sc, p, seed, None, SENSOR, rated=r) for sc in ALL for p, r in SWEEP_ARMS
+                for seed in seeds]
+        (out / f'{prefix}sweep_experiment.md').write_text(sweep_report(rows, seeds), encoding='utf-8')
+        (out / f'{prefix}sweep_experiment.json').write_text(
+            json.dumps(sweep_summary(rows), indent=1) + '\n', encoding='utf-8')
+        return print(f'{len(rows)} runs. Wrote results/{prefix}sweep_experiment.md and .json')
     if args.misrated:
         rows = [run_one(sc, p, seed, None, SENSOR, rated=r) for sc in ALL for p, r in MISRATED_ARMS
                 for seed in seeds]
