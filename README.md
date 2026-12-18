@@ -231,6 +231,22 @@ safe target; nearly all are districts that a broken or full pipe cut off while w
 (in combined, 686 of 2,835 had no water left at all). See the
 [margin report](results/margin_experiment.md); rerun with `python3 experiment.py --margin`.
 
+### Mis-rated meter experiment: does the fix survive a wrong rating? (pre-registered)
+
+The meters really read up to ±20% off, but `safe_lifeline` believes ±10%
+(`run_simulation(..., rated_error=0.1)`). coordinated, lifeline, safe_lifeline rated correctly
+and safe_lifeline mis-rated x 5 scenarios x 100 seeds = 2,000 paired runs.
+
+| | Hypothesis | Result |
+|---|---|---|
+| R1 | Mis-rated has fewer below-min hours than `lifeline` | **Supported**: drought -1.25 [-1.63, -0.90], combined -2.88 [-3.30, -2.46] |
+| R2 | Mis-rated has fewer below-min hours than `coordinated` | **Not supported, reversed**: drought +0.60 [+0.36, +0.85], combined +1.83 [+1.41, +2.26] |
+| R3 | Mis-rated has more below-min hours than correctly rated | **Supported**: drought +0.93, combined +3.22 |
+
+Half a margin still beats none, but not the coordinator: the M11 fix depends on knowing how bad
+the meters are. See the [mis-rated report](results/misrated_experiment.md); rerun with
+`python3 experiment.py --misrated`.
+
 ## 🛠️ Technology
 
 | Area | Tools / methods |
@@ -297,6 +313,7 @@ The suite covers routing, allocation, conservation of water, state separation an
 - [x] Offline viewer redesigned on the hourly simulation, with the experiment evidence
 - [x] Faulty meter readings and a pre-registered sensor experiment
 - [x] A lifeline with a margin for meter error (fixes the one failed hypothesis)
+- [x] Meters worse than rated: the margin's fix does not survive (pre-registered, reported)
 - [x] A viewer non-specialists can follow: plain words, a guided tour, side-by-side strategies
 - [ ] Expand evaluation, testing, and deployment
 

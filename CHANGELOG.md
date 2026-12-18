@@ -5,6 +5,12 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 ## [Unreleased]
 
 ### Added
+- `run_simulation(..., rated_error=E)`: the meter error the agents believe (default: the true
+  `sensor_error`, so earlier runs are unchanged). Experiment conditions may carry a fourth item,
+  the rating; rows gain `rated`.
+- The mis-rated meter experiment: `python3 experiment.py --misrated` writes
+  `results/misrated_experiment.md` and `.json` (2,000 paired runs, plan in `EXPERIMENT.md`).
+  The viewer shows it as a fourth evidence block, and headline card 3 reports R2.
 - The offline viewer explains itself to non-specialists: a plain-words opening, everyday names
   for every strategy (code name shown beside it), a "Next moment" tour whose sentences are
   generated from each run's data at export (`export_demo.story`), a side-by-side comparison of
@@ -63,6 +69,8 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 - Regression tests for routing, the critical metric, and the known greedy-allocation limitation.
 
 ### Changed
+- Water on the viewer's maps flows all the time, not only while the day plays (still off for
+  reduced motion).
 - The main experiment and the viewer's playback name their five policies (`MAIN_POLICIES`)
   instead of every registered policy, so adding a policy cannot change a pre-registered report.
 - A district's `delivered` counts at most its true demand; anything beyond is `oversupplied`.

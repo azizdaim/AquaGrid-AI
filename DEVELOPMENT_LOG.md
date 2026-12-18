@@ -359,3 +359,29 @@ experiments or the results.
 "Next moment", the comparison controls and "Show the maths" exercised by a scripted click
 probe. Keyboard use relies on native buttons, selects and details; not tested with a screen
 reader.
+
+## Milestone 13: Meters worse than rated (2026-12-18)
+
+The "be the controller" game was proposed for M13 and dropped: the side-by-side view already
+gives most of its value, one scripted day gives few distinct outcomes, and rewarding a single
+day pulls attention from the 100-day evidence. Design settled in a grilling session (4
+decisions); the plan was committed alone (61c5456) before any code.
+
+- `rated_error` is what the agents believe; left out, it is the truth. Only `safe_lifeline` reads
+  it. A condition's optional fourth item carries it, so every three-item condition, and every
+  earlier report, means what it did. `runs.csv` leaves the always-empty column out.
+
+**Verified:** 111 tests run, 110 pass, 1 expected failure. Main, sensor and margin reports
+reran byte-identical. Mis-rated experiment: 2,000 runs; all four experiments took 4.4 minutes.
+
+**Results (100 seeds, meters ±0.2, rated ±0.1):**
+- R1 supported: mis-rated vs lifeline drought -1.25 [-1.63, -0.90], combined -2.88 [-3.30, -2.46].
+- R2 not supported, reversed: mis-rated vs coordinated drought +0.60 [+0.36, +0.85], combined
+  +1.83 [+1.41, +2.26].
+- R3 supported: mis-rated vs correctly rated drought +0.93, combined +3.22.
+
+The M11 fix holds only when the meters' rating is right. Exploratory: served % differed by at
+most 0.2 points between arms.
+
+**Follow-ups:** a margin that learns the meter error from data instead of trusting the rating;
+meters better than rated; a sweep over ratings.

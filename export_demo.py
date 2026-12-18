@@ -114,12 +114,12 @@ def one(x: float) -> str:
     return f'{math.floor(abs(x) * 10 + 0.5) / 10:.1f}'
 
 
-def headlines(evidence: dict, sensor: dict, margin: dict) -> list:
+def headlines(evidence: dict, sensor: dict, margin: dict, misrated: dict) -> list:
     """The three findings a non-specialist should leave with, in plain words, from the results."""
-    hyp = {h['id']: h for d in (evidence, sensor, margin) for h in d['hypotheses']}
+    hyp = {h['id']: h for d in (evidence, sensor, margin, misrated) for h in d['hypotheses']}
     # The wording below states these verdicts: refuse to export rather than mislabel the page.
-    if not (all(hyp[i]['supported'] for i in ('H1', 'H2', 'M1', 'M2', 'M3'))
-            and not hyp['S3']['supported']):
+    if not (all(hyp[i]['supported'] for i in ('H1', 'H2', 'M1', 'M2', 'M3', 'R1', 'R3'))
+            and not hyp['S3']['supported'] and not hyp['R2']['supported']):
         raise ValueError('results changed: rewrite the headline cards before exporting')
     mean = lambda i, s: next(c['mean'] for c in hyp[i]['checks'] if c['scenario'] == s)
     gap = max(abs(c['mean']) for c in hyp['H1']['checks'])
@@ -134,12 +134,16 @@ def headlines(evidence: dict, sensor: dict, margin: dict) -> list:
                  f'cut the hours of shortage by about {one(mean("H2", "drought"))} a day in a drought '
                  f'and {one(mean("H2", "combined"))} a day in the combined crisis, compared with '
                  f'the control room.'},
-        {'ids': ['S3', 'M1', 'M2', 'M3'], 'title': 'Faulty meters broke it; a safety margin fixed it',
+        {'ids': ['S3', 'M1', 'M2', 'M3', 'R2'], 'title': 'Faulty meters broke it; a safety margin fixed it, if the meters are as good as claimed',
          'text': f'When water meters read up to {safe}% wrong, {first} did worse than the control room: '
                  f'{one(mean("S3", "combined"))} more hours of shortage a day in the combined crisis. '
                  f'Aiming each minimum a little higher to allow for the error fixed it: '
                  f'{one(mean("M1", "combined"))} fewer hours than the control room, while serving '
-                 f'the same total water (within {one(max(abs(c["mean"]) for c in hyp["M3"]["checks"]))} points).'},
+                 f'the same total water (within {one(max(abs(c["mean"]) for c in hyp["M3"]["checks"]))} points). '
+                 f'But the margin is only as good as the meters’ rating: when they are really up to '
+                 f'{safe}% wrong but rated {round(100 * misrated["rated_error"])}%, it still beats plain {first}, '
+                 f'yet has {one(mean("R2", "combined"))} more hours of shortage a day than the control room '
+                 f'in the combined crisis.'},
     ]
 
 
@@ -155,8 +159,9 @@ def build_data() -> dict:
                     hour['s'] = story(hours[i - 1] if i else None, hour, city)
                     hour['k'] = not hour['s'][0].startswith('A quiet hour')
                 runs[f'{key}|{policy}|{ration or 0}'] = hours
-    evidence, sensor, margin = (json.loads((ROOT / 'results' / f'{name}_experiment.json').read_text())
-                                for name in ('main', 'sensor', 'margin'))
+    evidence, sensor, margin, misrated = (
+        json.loads((ROOT / 'results' / f'{name}_experiment.json').read_text())
+        for name in ('main', 'sensor', 'margin', 'misrated'))
     return {
         'nodes': [{'id': n.id, 'label': n.label, 'kind': n.kind, 'x': n.x, 'y': n.y,
                    'critical': n.critical} for n in city.nodes.values()],
@@ -169,8 +174,8 @@ def build_data() -> dict:
         'policies': list(POLICIES),
         'names': NAMES,
         'runs': runs,
-        'evidence': evidence, 'sensor': sensor, 'margin': margin,
-        'headlines': headlines(evidence, sensor, margin),
+        'evidence': evidence, 'sensor': sensor, 'margin': margin, 'misrated': misrated,
+        'headlines': headlines(evidence, sensor, margin, misrated),
     }
 
 

@@ -44,6 +44,8 @@ class DashboardTests(unittest.TestCase):
         self.assertEqual(self.data['sensor'], sensor)
         margin = json.loads((ROOT / 'results' / 'margin_experiment.json').read_text())
         self.assertEqual(self.data['margin'], margin)
+        misrated = json.loads((ROOT / 'results' / 'misrated_experiment.json').read_text())
+        self.assertEqual(self.data['misrated'], misrated)
 
     def test_text_colours_meet_wcag_aa(self):
         css = (ROOT / 'demo_template.html').read_text()
@@ -103,12 +105,13 @@ class PlainLanguageTests(unittest.TestCase):
                         self.assertIn(f'{round(100 * got / want)}%', s)
 
     def test_headline_numbers_are_the_experiments(self):
-        hyp = {h['id']: h for d in ('evidence', 'sensor', 'margin') for h in self.data[d]['hypotheses']}
+        hyp = {h['id']: h for d in ('evidence', 'sensor', 'margin', 'misrated')
+               for h in self.data[d]['hypotheses']}
         mean = lambda i, s: next(c['mean'] for c in hyp[i]['checks'] if c['scenario'] == s)
         text = ' '.join(card['text'] for card in self.data['headlines'])
         self.assertEqual(len(self.data['headlines']), 3)
         for value in [abs(mean('H2', 'drought')), abs(mean('H2', 'combined')),
-                      mean('S3', 'combined'), abs(mean('M1', 'combined')),
+                      mean('S3', 'combined'), abs(mean('M1', 'combined')), mean('R2', 'combined'),
                       max(abs(c['mean']) for c in hyp['H1']['checks'])]:
             self.assertIn(export_demo.one(value), text)
 
