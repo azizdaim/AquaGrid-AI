@@ -1,0 +1,100 @@
+{
+ "seeds": 100,
+ "settings": {
+  "hours": 24,
+  "demand_noise": 0.1,
+  "failure_rate": 0.02,
+  "repair_hours": 8
+ },
+ "hypotheses": [
+  {
+   "id": "R1",
+   "claim": "with meters worse than rated, safe_lifeline has fewer below-min hours than lifeline",
+   "checks": [
+    {
+     "scenario": "drought",
+     "metric": "below_min_hours",
+     "a": "safe_lifeline at meter error 0.2 believing 0.1",
+     "b": "lifeline at meter error 0.2",
+     "rule": "below_0",
+     "mean": -1.25,
+     "low": -1.63,
+     "high": -0.9,
+     "passed": true
+    },
+    {
+     "scenario": "combined",
+     "metric": "below_min_hours",
+     "a": "safe_lifeline at meter error 0.2 believing 0.1",
+     "b": "lifeline at meter error 0.2",
+     "rule": "below_0",
+     "mean": -2.88,
+     "low": -3.3,
+     "high": -2.46,
+     "passed": true
+    }
+   ],
+   "supported": true
+  },
+  {
+   "id": "R2",
+   "claim": "with meters worse than rated, safe_lifeline has fewer below-min hours than coordinated",
+   "checks": [
+    {
+     "scenario": "drought",
+     "metric": "below_min_hours",
+     "a": "safe_lifeline at meter error 0.2 believing 0.1",
+     "b": "coordinated at meter error 0.2",
+     "rule": "below_0",
+     "mean": 0.6,
+     "low": 0.36,
+     "high": 0.85,
+     "passed": false
+    },
+    {
+     "scenario": "combined",
+     "metric": "below_min_hours",
+     "a": "safe_lifeline at meter error 0.2 believing 0.1",
+     "b": "coordinated at meter error 0.2",
+     "rule": "below_0",
+     "mean": 1.83,
+     "low": 1.41,
+     "high": 2.26,
+     "passed": false
+    }
+   ],
+   "supported": false
+  },
+  {
+   "id": "R3",
+   "claim": "a wrong rating costs: more below-min hours than correctly rated safe_lifeline",
+   "checks": [
+    {
+     "scenario": "drought",
+     "metric": "below_min_hours",
+     "a": "safe_lifeline at meter error 0.2 believing 0.1",
+     "b": "safe_lifeline at meter error 0.2",
+     "rule": "above_0",
+     "mean": 0.93,
+     "low": 0.66,
+     "high": 1.21,
+     "passed": true
+    },
+    {
+     "scenario": "combined",
+     "metric": "below_min_hours",
+     "a": "safe_lifeline at meter error 0.2 believing 0.1",
+     "b": "safe_lifeline at meter error 0.2",
+     "rule": "above_0",
+     "mean": 3.22,
+     "low": 2.73,
+     "high": 3.73,
+     "passed": true
+    }
+   ],
+   "supported": true
+  }
+ ],
+ "sensor_error": 0.2,
+ "rated_error": 0.1
+}
