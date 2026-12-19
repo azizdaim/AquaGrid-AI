@@ -72,6 +72,19 @@ def negotiation_stats(decision_log: Sequence[str]) -> Dict[str, int]:
     return stats
 
 
+def constraint_violations(record: Dict) -> int:
+    """Broken hard constraints in one hourly record (target: 0).
+
+    Counts pipes over capacity, flow in a failed pipe, a reservoir below zero, and a district
+    sent more than the demand it reported (its meter reading).
+    """
+    pipes = record['pipes']
+    return (sum(p['used'] > p['capacity'] for p in pipes)
+            + sum(p['used'] > 0 and not p['active'] for p in pipes)
+            + sum(r['remaining'] < 0 for r in record['reservoirs'])
+            + sum(d['delivered'] + d['oversupplied'] > d['observed'] for d in record['districts']))
+
+
 def bootstrap_ci(values: Sequence[float], resamples: int = 10_000, seed: int = 12345,
                  level: float = 0.95) -> Tuple[float, float]:
     """Percentile bootstrap interval for the mean: resample with replacement, keep the middle.

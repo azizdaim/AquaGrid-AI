@@ -1,4 +1,4 @@
-"""Run: python demo.py --scenario pipe_failure [--policy greedy] [--hours 24 --seed 0] [--ration 12] [--sensor-error 0.2] [--compare]"""
+"""Run: python demo.py --scenario pipe_failure [--policy csp] [--hours 24 --seed 0] [--ration 12] [--sensor-error 0.2] [--compare]"""
 import argparse
 import json
 from pathlib import Path
@@ -23,6 +23,15 @@ def print_hourly(result):
               + f" {h['spilled']:>6} {m['rationed_reservoirs']:>8}  {failed}")
     print('Reservoir columns are levels at the start of each hour; rationed = reservoirs '
           'whose release rationing limited.')
+    total = lambda k: sum(h['metrics'][k] for h in result['history'])
+    crit = [d for h in result['history'] for d in h['districts'] if d['critical']]
+    jain = sum(h['metrics']['fairness_jain'] for h in result['history']) / len(result['history'])
+    print(f"\nSUMMARY ({result['policy']}): served "
+          f"{100 * total('delivered') / total('total_demand'):.1f}%, hospital "
+          f"{100 * sum(d['delivered'] for d in crit) / sum(d['demand'] for d in crit):.1f}%, "
+          f"mean Jain {jain:.3f}\n  A* nodes expanded {total('astar_nodes')}, CSP nodes "
+          f"{total('csp_nodes')} ({total('csp_backtracks')} backtracks), constraint violations "
+          f"{total('constraint_violations')}, allocation runtime {sum(result['runtime_ms']):.1f} ms")
 
 
 def print_comparison(ration=None, sensor_error=0.0):
@@ -59,7 +68,7 @@ def main():
     parser.add_argument('--json', type=Path, help='Export JSON (single scenario only)')
     parser.add_argument('--hours', type=int, default=24, help='Hours to simulate (1-72)')
     parser.add_argument('--seed', type=int, default=0, help='Random seed')
-    parser.add_argument('--policy', choices=list(POLICIES), default='coordinated')
+    parser.add_argument('--policy', choices=list(POLICIES), default='csp')
     parser.add_argument('--ration', type=int, metavar='H',
                         help='Reservoirs ration over an H-hour forecast')
     parser.add_argument('--sensor-error', type=float, default=0.0, metavar='E',
@@ -71,7 +80,8 @@ def main():
         return print_comparison(args.ration, args.sensor_error)
     keys = SCENARIOS if args.all else [args.scenario]
     results = {k: run_simulation(k, args.hours, args.seed, policy=args.policy,
-                                 ration_horizon=args.ration, sensor_error=args.sensor_error)
+                                 ration_horizon=args.ration, sensor_error=args.sensor_error,
+                                 timed=True)
                for k in keys}
     for result in results.values():
         print_hourly(result)

@@ -5,6 +5,20 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 ## [Unreleased]
 
 ### Added
+- `csp` policy (now the `demo.py` default): per-hour constraint satisfaction over route plans
+  (single A* route or even split), backtracking with critical-first + MRV and forward checking,
+  highest feasible level L from 1.0 to 0.0, hospital relaxation when nothing is feasible, then the
+  20-unit round-robin for leftovers.
+- `fixed_share` baseline: share of supply proportional to base demand, capped by the reading,
+  one A* route per district.
+- Hourly metrics `astar_nodes`, `csp_nodes`, `csp_backtracks`, `constraint_violations`
+  (`metrics.constraint_violations`); `run_simulation(timed=True)` adds `runtime_ms`.
+  `demo.py` prints them in its summary.
+- `NetworkAgent(use_heuristic=False)` runs Dijkstra; `python3 experiment.py --astar` compares it
+  with A*.
+- `python3 experiment.py --final` writes `results/final_experiment.md` and `.json`
+  (2,400 runs, paired-by-seed bootstrap intervals).
+- `requirements.txt` (standard library only; pytest optional).
 - The rating sweep: `python3 experiment.py --sweep` writes `results/sweep_experiment.md` and
   `.json` (4,000 paired runs, plan in `EXPERIMENT.md`), with the curve and its break-even
   (`aquagrid.experiment.break_even`). The viewer shows it as a two-panel chart with a table of

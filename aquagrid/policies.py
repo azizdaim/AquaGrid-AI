@@ -13,8 +13,12 @@ Everyone's essential minimum comes before anyone's extras.
 
 `decentralized` is not a rung: it has coordinated's capabilities, but no one
 sees the whole city. Districts and reservoirs negotiate (Contract Net).
+
+`csp` solves the hour as a constraint satisfaction problem (backtracking search), and
+`fixed_share` is its baseline: predetermined shares on the same supply and pipes.
 """
-from typing import Callable, Dict, List, Tuple
+import math
+from typing import Callable, Dict, List, Optional, Tuple
 
 from .agents import CrisisCoordinatorAgent, DistrictAgent, NetworkAgent, ReservoirAgent
 from .model import WaterNetwork
@@ -157,6 +161,161 @@ def decentralized_policy(state: CityState) -> Allocation:
             return transfers, log
 
 
+LEVELS = [round(1 - i / 10, 1) for i in range(11)]  # 1.0, 0.9, ..., 0.0
+
+
+def csp_policy(state: CityState) -> Allocation:
+    """Allocation as a CSP, solved by backtracking search; leftovers then go round-robin.
+
+    Variables: one per district. Domain: how it is supplied (each reservoir's A* route, or an
+    even split across them). Constraints: each reservoir releases at most what it has, each
+    pipe (including pipes several routes share) carries at most what it has left, failed
+    pipes carry nothing (A* never uses them), and no district gets more than its demand.
+    Rules: IF a district is critical THEN it needs its full demand and is assigned first;
+    IF that is impossible THEN it gets the most the pipes can deliver.
+    Everyone else needs ceil(L x demand); the highest feasible level L wins (max-min).
+    """
+    districts, coordinator = _agents(state)
+    network, nodes = coordinator.network_agent, state.network.nodes
+    reservoirs = list(coordinator.reservoirs)
+    routes = {(r, d): network.astar(r, d) for r in reservoirs for d in districts}
+    pipes = {k: [state.network.get_pipe(a, b) for a, b in zip(v[0], v[0][1:])]
+             for k, v in routes.items() if v}
+    log = ['CSP rules: IF critical THEN full demand, assigned first; '
+           'IF a pipe has failed THEN no route uses it.']
+
+    def options(d: str) -> List[Tuple[str, ...]]:
+        """Domain values, cheapest first: one reservoir's route, or a split across all of them."""
+        single = sorted(((r,) for r in reservoirs if (r, d) in pipes), key=lambda v: (routes[(v[0], d)][1], v))
+        return single + ([tuple(reservoirs)] if len(single) > 1 else [])
+
+    def legs(value: Tuple[str, ...], volume: int) -> List[Tuple[str, int]]:
+        k = len(value)  # an even split; the remainder goes to the first reservoirs
+        return [(r, volume // k + (i < volume % k)) for i, r in enumerate(value) if volume // k + (i < volume % k)]
+
+    def usage(d, value, volume, res_left, pipe_left) -> Optional[Tuple[Dict, Dict]]:
+        """What this value would use, or None if it breaks a reservoir or pipe limit."""
+        res, flow = {}, {}
+        for r, units in legs(value, volume):
+            res[r] = res.get(r, 0) + units
+            for pipe in pipes[(r, d)]:
+                flow[pipe] = flow.get(pipe, 0) + units
+        if any(res_left[r] < u for r, u in res.items()) or any(pipe_left[p] < u for p, u in flow.items()):
+            return None
+        return res, flow
+
+    stats = {'nodes': 0, 'backtracks': 0}
+
+    def solve(targets: Dict[str, int]) -> Optional[Dict[str, Tuple[str, ...]]]:
+        res_left = {r: state.available(r) for r in reservoirs}
+        pipe_left = {p: state.remaining(p) for p in state.network.pipes}
+
+        def domain(d):
+            if targets[d] == 0:
+                return [()]
+            return [v for v in options(d) if usage(d, v, targets[d], res_left, pipe_left)]
+
+        def backtrack(assigned):
+            unassigned = [d for d in targets if d not in assigned]
+            if not unassigned:
+                return dict(assigned)
+            critical = [d for d in unassigned if nodes[d].critical]
+            d = critical[0] if critical else min(unassigned, key=lambda d: (len(domain(d)), d))  # MRV
+            for value in domain(d):
+                stats['nodes'] += 1
+                res, flow = usage(d, value, targets[d], res_left, pipe_left) if value else ({}, {})
+                for r, u in res.items():
+                    res_left[r] -= u
+                for p, u in flow.items():
+                    pipe_left[p] -= u
+                # forward checking: every unassigned district must keep a feasible value
+                if all(domain(u) for u in unassigned if u != d):
+                    found = backtrack({**assigned, d: value})
+                    if found:
+                        return found
+                for r, u in res.items():
+                    res_left[r] += u
+                for p, u in flow.items():
+                    pipe_left[p] += u
+                stats['backtracks'] += 1
+            return None
+        return backtrack({})
+
+    reachable = {d: bool(options(d)) for d in districts}  # IF no working route THEN target 0
+    need = {d: state.observed[d] if reachable[d] else 0 for d in districts if nodes[d].critical}
+
+    def best_level():
+        for level in LEVELS:
+            targets = {d: need[d] if d in need else
+                       (math.ceil(level * state.observed[d]) if reachable[d] else 0) for d in districts}
+            found = solve(targets)
+            if found is not None:
+                return level, targets, found
+        return None
+
+    result = best_level()
+    if result is None:  # the hospital rule: relax each critical district to what can be delivered
+        for d in need:
+            low, high = 0, need[d]
+            while low < high:  # largest volume that is still feasible with everyone else at 0
+                mid = (low + high + 1) // 2
+                if solve({**{x: 0 for x in districts}, **need, d: mid}) is not None:
+                    low = mid
+                else:
+                    high = mid - 1
+            log.append(f'CSP rule: {nodes[d].label} relaxed to {low} of {state.observed[d]} '
+                       '(the most the pipes and reservoirs can deliver)')
+            need[d] = low
+        result = best_level()
+    level, targets, assignment = result
+    state.count('csp_nodes', stats['nodes'])
+    state.count('csp_backtracks', stats['backtracks'])
+    log.append(f"CSP: level {level}, {stats['nodes']} nodes, {stats['backtracks']} backtracks")
+
+    transfers = []
+    for d, value in assignment.items():  # commit: only now does `state` change
+        for r, units in legs(value, targets[d]):
+            path, cost = routes[(r, d)]
+            state.release(r, units)
+            state.move_water(path, units)
+            state.received[d] += units
+            transfers.append({'source': r, 'destination': d, 'units': units,
+                              'path': list(path), 'path_cost': cost})
+            log.append(f"CSP assigned {units} units to {d} via {r}: {' → '.join(path)}")
+    coordinator.coordinate(districts)  # leftover water: the 20-unit round-robin
+    return transfers + coordinator.transfers, log + coordinator.decision_log
+
+
+def fixed_share_policy(state: CityState) -> Allocation:
+    """Baseline: predetermined shares (base demand / total base demand) of the water available
+    this hour, capped by demand, along each district's cheapest feasible A* route. One dispatch
+    per district in city order; no priority, no search over allocations, no round-robin."""
+    nodes = state.network.nodes.values()
+    base = {n.id: n.demand for n in nodes if n.kind == 'district'}
+    reservoirs = [ReservoirAgent(n, state) for n in nodes if n.kind == 'reservoir']
+    supply, total = sum(r.offer().available for r in reservoirs), sum(base.values())
+    network = NetworkAgent(state)
+    transfers, log = [], [f'Fixed share: each district gets its share of {supply} units, capped by demand.']
+    for d in base:
+        target = min(state.observed[d], supply * base[d] // total)
+        # feasible shortest path: the cheapest route that carries the whole share, else the one carrying most
+        options = [(min(r.offer().available, state.path_capacity(found[0])), found[1], r.id, found[0])
+                   for r in reservoirs if (found := network.astar(r.id, d))]
+        best = min(options, key=lambda o: (o[0] < target, o[1] if o[0] >= target else -o[0], o[2]), default=None)
+        units = min(target, best[0]) if best else 0
+        if units <= 0:
+            log.append(f'Fixed share: {d} gets 0 units (no feasible route or nothing to send)')
+            continue
+        _, cost, reservoir, path = best
+        state.release(reservoir, units)
+        state.move_water(path, units)
+        state.received[d] += units
+        transfers.append({'source': reservoir, 'destination': d, 'units': units,
+                          'path': list(path), 'path_cost': cost})
+        log.append(f"Fixed share: {units} of {target} units to {d} via {reservoir}: {' → '.join(path)}")
+    return transfers, log
+
+
 POLICIES: Dict[str, Callable[[CityState], Allocation]] = {
     'static': static_policy,
     'greedy': greedy_policy,
@@ -164,6 +323,8 @@ POLICIES: Dict[str, Callable[[CityState], Allocation]] = {
     'decentralized': decentralized_policy,
     'lifeline': lifeline_policy,
     'safe_lifeline': lambda state: lifeline_policy(state, safe=True),
+    'csp': csp_policy,
+    'fixed_share': fixed_share_policy,
 }
 
 

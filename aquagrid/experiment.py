@@ -5,8 +5,11 @@ policy faces the same demand noise and the same pipe failures.
 """
 from typing import Dict, List, Optional, Sequence
 
+from .agents import NetworkAgent
 from .metrics import bootstrap_ci, longest_shortfall_hours, negotiation_stats
+from .model import make_city
 from .simulator import run_simulation
+from .state import CityState
 
 SETTINGS = {'hours': 24, 'demand_noise': 0.1, 'failure_rate': 0.02, 'repair_hours': 8}
 METRICS = ['served_pct', 'hospital_pct', 'worst_hour_pct', 'worst_district_pct',
@@ -17,8 +20,9 @@ Condition = tuple
 
 def run_one(scenario: str, policy: str, seed: int, ration: Optional[int],
             sensor: float = 0.0, rated: Optional[float] = None) -> dict:
-    history = run_simulation(scenario, seed=seed, policy=policy, ration_horizon=ration,
-                             sensor_error=sensor, rated_error=rated, **SETTINGS)['history']
+    result = run_simulation(scenario, seed=seed, policy=policy, ration_horizon=ration,
+                            sensor_error=sensor, rated_error=rated, timed=True, **SETTINGS)
+    history = result['history']
     hours = len(history)
     hourly = [h['metrics'] for h in history]
     critical = [d for h in history for d in h['districts'] if d['critical']]
@@ -37,6 +41,12 @@ def run_one(scenario: str, policy: str, seed: int, ration: Optional[int],
                               / hours if negotiates else None),
         'failed_per_hour': sum(s['failed'] for s in stats) / hours if negotiates else None,
         'wasted': sum(m['oversupplied'] for m in hourly),
+        # search work and cost per hour; runtime varies run to run (timing, not a result)
+        'runtime_ms': sum(result['runtime_ms']) / hours,
+        'astar_nodes': sum(m['astar_nodes'] for m in hourly) / hours,
+        'csp_nodes': sum(m['csp_nodes'] for m in hourly) / hours,
+        'csp_backtracks': sum(m['csp_backtracks'] for m in hourly) / hours,
+        'violations': sum(m['constraint_violations'] for m in hourly),
     }
 
 
@@ -119,6 +129,52 @@ SWEEP_HYPOTHESES = [
     ('W3', 'too big a margin adds no shortage: believing 0.3 has fewer below-min hours than 0.2',
      [(s, 'below_min_hours', believing(0.3), believing(0.2), 'below_0') for s in ('drought', 'combined')]),
 ]
+
+
+FINAL_POLICIES = ['csp', 'fixed_share', 'coordinated', 'static']  # csp vs its baseline, then context
+FINAL_CASES = [(sc, 0.0) for sc in ALL] + [('combined', SENSOR)]  # + the difficult case: faulty meters
+FINAL_METRICS = ['served_pct', 'hospital_pct', 'worst_hour_pct', 'mean_jain', 'runtime_ms',
+                 'astar_nodes', 'csp_nodes', 'violations']
+
+
+def hour_state(record: dict) -> CityState:
+    """The city as one recorded hour began: its failed pipes, reservoir levels and demand."""
+    state = CityState.initial(make_city())
+    state.failed = {p for p in state.network.pipes
+                    for q in record['pipes'] if (p.a, p.b) == (q['a'], q['b']) and not q['active']}
+    state.reservoir_level = {r['id']: r['initial'] for r in record['reservoirs']}
+    state.demand = {d['id']: d['demand'] for d in record['districts']}
+    state.observed = {d['id']: d['observed'] for d in record['districts']}
+    return state
+
+
+def astar_vs_dijkstra(seeds: Sequence[int], scenarios: Sequence[str] = ALL) -> dict:
+    """Route every reservoir to every district, in every hour's real pipe failures, with A*
+    and with Dijkstra (heuristic 0). Returns mean nodes expanded, mean cost, and mismatches."""
+    out = {}
+    for sc in scenarios:
+        nodes = {True: [], False: []}
+        costs = {True: [], False: []}
+        mismatches = 0
+        for seed in seeds:
+            for record in run_simulation(sc, seed=seed, policy='static', **SETTINGS)['history']:
+                state = hour_state(record)
+                ends = [(r, d) for r in state.reservoir_level for d in state.demand]
+                for r, d in ends:
+                    found = {}
+                    for heuristic in (True, False):
+                        state.counters = {}
+                        found[heuristic] = NetworkAgent(state, use_heuristic=heuristic).astar(r, d)
+                        nodes[heuristic].append(state.counters.get('astar_nodes', 0))
+                        if found[heuristic]:
+                            costs[heuristic].append(found[heuristic][1])
+                    a, b = found[True], found[False]
+                    mismatches += (a is None) != (b is None) or bool(a and b and abs(a[1] - b[1]) > 1e-9)
+        mean = lambda xs: sum(xs) / len(xs)
+        out[sc] = {'astar_nodes': mean(nodes[True]), 'dijkstra_nodes': mean(nodes[False]),
+                   'astar_cost': mean(costs[True]), 'dijkstra_cost': mean(costs[False]),
+                   'queries': len(nodes[True]), 'cost_mismatches': mismatches}
+    return out
 
 
 def break_even(curve: Dict[float, Dict[str, tuple]]) -> Optional[float]:

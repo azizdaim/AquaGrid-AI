@@ -20,6 +20,7 @@ class CityState:
     allowance: Dict[str, int] = field(default_factory=dict)  # rationing; absent = no limit
     observed: Dict[str, int] = field(default_factory=dict)   # meter readings agents act on
     meter_error: float = 0.0  # the meters' rated accuracy (+/- fraction), known to agents
+    counters: Dict[str, int] = field(default_factory=dict)  # search work this hour (A*, CSP)
 
     def __post_init__(self):
         if not self.observed:  # no meters given: perfect meters
@@ -44,6 +45,9 @@ class CityState:
         return CityState(self.network, dict(self.reservoir_level), dict(self.demand),
                          dict(self.received), dict(self.flow), set(self.failed),
                          dict(self.allowance), dict(self.observed), self.meter_error)
+
+    def count(self, name: str, n: int = 1) -> None:
+        self.counters[name] = self.counters.get(name, 0) + n
 
     def remaining(self, pipe: Pipe) -> int:
         return 0 if pipe in self.failed else pipe.capacity - self.flow.get(pipe, 0)

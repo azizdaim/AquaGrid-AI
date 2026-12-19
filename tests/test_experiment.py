@@ -58,9 +58,10 @@ class ExperimentTests(unittest.TestCase):
                        policies=['coordinated', 'lifeline'], rations=[None])
 
     def test_tiny_run_is_reproducible(self):
+        untimed = lambda rows: [{k: v for k, v in r.items() if k != 'runtime_ms'} for r in rows]
         rows = self.tiny()
         self.assertEqual(len(rows), 4)
-        self.assertEqual(rows, self.tiny())
+        self.assertEqual(untimed(rows), untimed(self.tiny()))  # timing is the one thing that varies
 
     def test_paired_differences_are_seed_by_seed(self):
         rows = self.tiny()

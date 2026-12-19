@@ -1,0 +1,3 @@
+# AquaGrid AI uses the Python standard library only (Python 3.10+): nothing is needed to run it.
+# The tests use unittest (python3 -m unittest discover -s tests); pytest is an optional runner.
+pytest

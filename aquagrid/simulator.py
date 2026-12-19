@@ -1,10 +1,12 @@
 """Allocation engine: the hour-by-hour simulation, the one way to run the city."""
 import math
 import random
+import time
 from typing import Dict, List, Optional
 
 from .agents import MINIMUM_SHARE, ReservoirAgent
-from .metrics import critical_satisfaction_pct, jain_index, unmet_critical_units
+from .metrics import (constraint_violations, critical_satisfaction_pct, jain_index,
+                      unmet_critical_units)
 from .model import Pipe, WaterNetwork, make_city
 from .policies import Allocation, get_policy
 from .scenarios import DEMAND_PATTERN, SCENARIOS
@@ -112,7 +114,7 @@ def run_simulation(key: str = 'normal', hours: int = 24, seed: int = 0,
                    demand_noise: float = 0.0, failure_rate: float = 0.0,
                    repair_hours: int = 8, policy: str = 'coordinated',
                    ration_horizon: Optional[int] = None, sensor_error: float = 0.0,
-                   rated_error: Optional[float] = None) -> dict:
+                   rated_error: Optional[float] = None, timed: bool = False) -> dict:
     """Hour-by-hour simulation. Same arguments always give the same result.
 
     demand_noise: each district's hourly demand varies by up to +/- this fraction.
@@ -123,6 +125,8 @@ def run_simulation(key: str = 'normal', hours: int = 24, seed: int = 0,
     sensor_error: each district's meter reads its true demand off by up to +/- this
     fraction; agents act on the reading, metrics use the truth. 0 (default) = exact.
     rated_error: the meter error the agents believe; None (default) = the true sensor_error.
+    timed: also return 'runtime_ms', each hour's allocation time. Off by default, because
+    timings differ run to run and every other output is identical for the same seed.
     """
     spec = get_spec(key)
     get_policy(policy)  # fail fast on an unknown name
@@ -153,6 +157,7 @@ def run_simulation(key: str = 'normal', hours: int = 24, seed: int = 0,
                 for a, b, start, end in spec['failures']]
     repair_at = {}  # pipe -> hour it is repaired (None = never)
     history = []
+    runtime_ms = []
 
     for hour in range(hours):
         # 1. Events: repairs that are due, scripted failures, then random failures.
@@ -190,7 +195,14 @@ def run_simulation(key: str = 'normal', hours: int = 24, seed: int = 0,
                 forecast, inflow[r.id], ration_horizon) for r in reservoirs}
         allowance = dict(state.allowance) or initial_level
         # 5. Allocate and record.
-        record = summarize(key, state, initial_level, *allocate_hour(state, policy))
+        state.counters = {}
+        start = time.perf_counter()
+        allocation = allocate_hour(state, policy)
+        runtime_ms.append((time.perf_counter() - start) * 1000)
+        record = summarize(key, state, initial_level, *allocation)
+        record['metrics'].update({k: state.counters.get(k, 0)
+                                  for k in ('astar_nodes', 'csp_nodes', 'csp_backtracks')})
+        record['metrics']['constraint_violations'] = constraint_violations(record)
         record['hour'] = hour
         rationed = 0
         for r in record['reservoirs']:
@@ -215,4 +227,5 @@ def run_simulation(key: str = 'normal', hours: int = 24, seed: int = 0,
                      'repair_hours': repair_hours, 'ration_horizon': ration_horizon,
                      'sensor_error': sensor_error, 'rated_error': rated_error},
         'history': history,
+        **({'runtime_ms': runtime_ms} if timed else {}),
     }

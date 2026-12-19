@@ -61,7 +61,7 @@ attributed to that capability.
 |---|---|---|---|
 | `static` | ✗ fixed cheapest route per district | ✗ fixed city order | ✗ |
 | `greedy` | ✓ A* each dispatch | ✓ fill highest priority fully first | ✗ |
-| `coordinated` (default) | ✓ A* each dispatch | ✓ critical first | ✓ 20-unit round-robin |
+| `coordinated` | ✓ A* each dispatch | ✓ critical first | ✓ 20-unit round-robin |
 
 `lifeline` is a different fairness rule beside `coordinated`, not another rung. Critical
 districts are served in full, then every other district gets 20-unit turns up to its minimum
@@ -77,6 +77,37 @@ python3 demo.py --compare     # every scenario × policy, 24 h, one seed
 ```
 
 `--compare` is a single-seed illustration, not an experiment; repeated-seed evaluation is planned.
+
+### CSP allocation and the fixed-share baseline
+
+`csp` (the `demo.py` default) treats each hour as a constraint satisfaction problem. Each
+district is a variable; its value is a route plan: one reservoir's A* route, or an even split
+across all reservoirs. Constraints: a reservoir releases no more than it holds, a pipe carries no
+more than its remaining capacity (pipes shared by several routes are counted together), failed
+pipes carry nothing, and no district gets more than its reading. Critical districts must get
+their full reading; every other district gets ceil(L × reading). Search is backtracking with
+critical districts first, then MRV, with forward checking. L is tried from 1.0 down to 0.0 in
+steps of 0.1 and the highest feasible level wins. If no level works, the hospital rule lowers the
+critical target to the most that can be delivered. Water left over goes out by the 20-unit
+round-robin. Each hour logs `CSP: level 0.7, 143 nodes, 12 backtracks`.
+
+`fixed_share` is the baseline under the same constraints: each district's share is
+base demand / total base demand × total available supply, capped by its reading, sent along an
+A* route (the cheapest that can carry the whole share, else the one that carries most). No
+priority, no search, no round-robin.
+
+Every hourly record also carries `astar_nodes`, `csp_nodes`, `csp_backtracks` and
+`constraint_violations` (`aquagrid/metrics.py`; zero is the target), and
+`run_simulation(..., timed=True)` adds allocation runtime in ms.
+
+```bash
+python3 demo.py --scenario combined --policy csp --sensor-error 0.2
+python3 experiment.py --final   # csp vs fixed_share (+ coordinated, static), 100 seeds × 6 cases
+python3 experiment.py --astar   # A* vs Dijkstra: nodes expanded and path cost
+```
+
+`--final` writes `results/final_experiment.md` and `.json`. It is descriptive: no hypotheses were
+pre-registered for it.
 
 ### Centralized vs. decentralized
 

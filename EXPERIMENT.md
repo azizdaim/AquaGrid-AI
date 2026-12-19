@@ -252,3 +252,30 @@ All with true meter error 0.2, rationing off, seeds 0-99, all five scenarios:
 - Break-even: the smallest rating whose interval in that curve is entirely below 0 in both
   scenarios. Seven comparisons, so about one interval in three could clear 0 by chance across
   the curve; the break-even is an estimate, not a tested claim.
+
+---
+
+# Final experiment: CSP allocation vs fixed-share baseline (course deliverable)
+
+Added before the experiment was run. A **descriptive** comparison, as promised in the course
+reports: no hypotheses are pre-registered, so it makes no claims beyond the measured
+differences and their intervals.
+
+## Conditions
+
+- Policies: `csp` (the report's method) and `fixed_share` (the report's baseline), with
+  `coordinated` and `static` as context rows
+- Cases: all five scenarios with exact meters, plus the difficult case: `combined` with meter
+  error 0.2
+- Seeds 0-99, rationing off, other settings as in the main experiment
+
+4 x 6 x 100 = 2,400 runs.
+
+## Measures
+
+Served %, hospital %, worst hour %, mean Jain, runtime (ms per hour), A* nodes expanded per
+hour, CSP nodes per hour, constraint violations (target 0). For each case, `csp - fixed_share`
+is paired by seed with a 95% percentile bootstrap interval (10,000 resamples, seed 12345).
+
+Separately, A* vs Dijkstra (heuristic 0): every reservoir-district route in every hour of every
+seed, with that hour's real pipe failures. Path costs must be equal.

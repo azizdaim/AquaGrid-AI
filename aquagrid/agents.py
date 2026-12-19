@@ -129,9 +129,13 @@ class ReservoirAgent:
 
 
 class NetworkAgent:
-    def __init__(self, state: CityState):
+    def __init__(self, state: CityState, use_heuristic: bool = True):
         self.state = state
         self.network = state.network
+        self.use_heuristic = use_heuristic  # False = Dijkstra (heuristic 0), for comparison
+
+    def h(self, node: str, goal: str) -> float:
+        return self.network.heuristic(node, goal) if self.use_heuristic else 0.0
 
     def astar(self, start: str, goal: str) -> Optional[Tuple[List[str], float]]:
         """A* shortest available path with an admissible geometric heuristic.
@@ -140,13 +144,14 @@ class NetworkAgent:
         Water may only pass *through* junctions; districts and reservoirs can be
         route endpoints but never intermediate stops.
         """
-        queue = [(self.network.heuristic(start, goal), 0.0, start)]
+        queue = [(self.h(start, goal), 0.0, start)]
         best_cost = {start: 0.0}
         previous = {}
         while queue:
             _, cost, current = heapq.heappop(queue)
             if cost > best_cost[current] + 1e-9:
                 continue
+            self.state.count('astar_nodes')  # nodes expanded: pops that are not stale
             if current == goal:
                 path = [current]
                 while path[-1] != start:
@@ -162,7 +167,7 @@ class NetworkAgent:
                     best_cost[neighbor] = new_cost
                     previous[neighbor] = current
                     heapq.heappush(queue, (
-                        new_cost + self.network.heuristic(neighbor, goal),
+                        new_cost + self.h(neighbor, goal),
                         new_cost, neighbor,
                     ))
         return None
