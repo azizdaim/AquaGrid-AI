@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>AquaGrid AI: cooperating agents in a city water crisis</title>
-<meta name="description" content="A synthetic city's water network, five allocation policies, and a pre-registered experiment of 5,000 runs.">
+<meta name="description" content="A synthetic city's water network, seven allocation policies, and a pre-registered experiment of 5,000 runs.">
 <style>
 /*__FONTS__*/
 :root{
@@ -308,7 +308,9 @@ const POLICY = {
   greedy: 'First come, first served: the most important neighbourhood is filled completely, then the next, and so on, finding a way around broken pipes.',
   coordinated: 'Central control room: one planner that sees the whole city serves the hospital first, then shares the rest out in small turns.',
   decentralized: 'Neighbourhoods bargain: each neighbourhood says what it needs, the reservoirs offer water, and each takes the cheapest offer. Nobody sees the whole city.',
-  lifeline: 'Everyone gets a minimum first: the hospital first, then every neighbourhood up to half of what it needs, and only then the extras.'
+  lifeline: 'Everyone gets a minimum first: the hospital first, then every neighbourhood up to half of what it needs, and only then the extras.',
+  csp: 'Puzzle solver: each hour it searches for routes that give the hospital everything and every neighbourhood the same largest possible share, without overfilling any pipe or reservoir. Spare water is then shared in small turns.',
+  fixed_share: 'Shares by size: each neighbourhood gets a slice of the available water in proportion to its usual demand, sent by the cheapest working route. No priority for the hospital.'
 };
 const SHORT = {normal: 'Normal day', pipe_failure: 'Hospital pipe breaks', drought: 'Drought', demand_spike: 'Demand surge', combined: 'Everything at once'};
 const SCEN = {
@@ -361,7 +363,7 @@ const PLAIN = {
 const nodes = DATA.nodes, byId = Object.fromEntries(nodes.map(n => [n.id, n]));
 const districts = nodes.filter(n => n.kind === 'district'), reservoirs = nodes.filter(n => n.kind === 'reservoir');
 const X = x => 150 + x * 7.2, Y = y => 70 + (100 - y) * 8.4;
-const state = {sc: 'pipe_failure', po: 'coordinated', ra: '0', hour: 6, timer: null};
+const state = {sc: 'pipe_failure', po: 'csp', ra: '0', hour: 6, timer: null};
 
 /* ---------- drawing: one function draws the main map and both comparison maps ---------- */
 function makeMap(svg, tag) {
@@ -563,7 +565,7 @@ function drawStrip() {
 }
 
 /* ---------- static text from data ---------- */
-const ev = DATA.evidence, runsTotal = ev.seeds * 5 * DATA.policies.length * 2;
+const ev = DATA.evidence, runsTotal = ev.seeds * 5 * DATA.main_policies * 2;
 const held = ev.hypotheses.filter(h => h.supported).length;
 $('lede').textContent = `AquaGrid simulates a synthetic city of ${w(reservoirs.length)} reservoirs, ` +
   `${w(nodes.length - reservoirs.length - districts.length)} junctions and ${w(districts.length)} districts, one of them a hospital. ` +

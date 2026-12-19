@@ -19,6 +19,7 @@ Format based on [Keep a Changelog](https://keepachangelog.com/).
 - `python3 experiment.py --final` writes `results/final_experiment.md` and `.json`
   (2,400 runs, paired-by-seed bootstrap intervals).
 - `requirements.txt` (standard library only; pytest optional).
+- The viewer plays back `csp` ("Puzzle solver", now its default) and `fixed_share` ("Shares by size").
 - The rating sweep: `python3 experiment.py --sweep` writes `results/sweep_experiment.md` and
   `.json` (4,000 paired runs, plan in `EXPERIMENT.md`), with the curve and its break-even
   (`aquagrid.experiment.break_even`). The viewer shows it as a two-panel chart with a table of

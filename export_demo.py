@@ -17,7 +17,9 @@ from pathlib import Path
 from aquagrid import SCENARIOS, run_simulation
 from aquagrid.agents import MINIMUM_SHARE
 from aquagrid.model import make_city
-from aquagrid.experiment import MAIN_POLICIES as POLICIES  # playback: meters exact
+from aquagrid.experiment import MAIN_POLICIES
+
+POLICIES = MAIN_POLICIES + ['csp', 'fixed_share']  # playback: meters exact
 
 ROOT = Path(__file__).resolve().parent
 RATIONS = [None, 12]
@@ -25,7 +27,8 @@ LOG_LINES = 8  # decision-log lines kept per hour; the page states the total
 NAMES = {'static': 'Fixed shares', 'greedy': 'First come, first served',
          'coordinated': 'Central control room', 'decentralized': 'Neighbourhoods bargain',
          'lifeline': 'Everyone gets a minimum first',
-         'safe_lifeline': 'Minimum first, allowing for bad meters'}
+         'safe_lifeline': 'Minimum first, allowing for bad meters',
+         'csp': 'Puzzle solver', 'fixed_share': 'Shares by size'}
 
 
 def run_tests() -> dict:
@@ -174,6 +177,7 @@ def build_data() -> dict:
                                       for n in city.nodes.values() if n.kind == 'reservoir'}}
                       for k, v in SCENARIOS.items()},
         'policies': list(POLICIES),
+        'main_policies': len(MAIN_POLICIES),  # the pre-registered experiment's arms
         'names': NAMES,
         'runs': runs,
         'evidence': evidence, 'sensor': sensor, 'margin': margin, 'misrated': misrated, 'sweep': sweep,

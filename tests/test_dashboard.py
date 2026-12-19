@@ -18,7 +18,7 @@ class DashboardTests(unittest.TestCase):
         cls.html = export_demo.render(cls.data)
 
     def test_has_every_scenario_policy_and_rationing_run(self):
-        self.assertEqual(len(self.data['runs']), 5 * 5 * 2)
+        self.assertEqual(len(self.data['runs']), 5 * 7 * 2)  # scenarios × playable policies × rationing
         self.assertTrue(all(len(hours) == 24 for hours in self.data['runs'].values()))
 
     def test_embedded_runs_equal_fresh_engine_output(self):
